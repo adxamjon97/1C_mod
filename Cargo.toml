@@ -1,0 +1,11 @@
+[workspace]
+resolver = "3"
+members = ["crates/onec-v8dark", "crates/onec-mcp", "crates/onec-core", "apps/onec-mod"]
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+
+[profile.release]
+panic = "abort" # never unwind across the C ABI into 1C
+lto = true

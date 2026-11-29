@@ -1,0 +1,20 @@
+[package]
+name = "onec-mod"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "1C:Enterprise launcher: compact QML window, CLI and MCP server"
+publish = false
+include = ["src/**", "build.rs", "Cargo.toml"]
+
+[dependencies]
+onec-core = { path = "../../crates/onec-core" }
+onec-mcp = { path = "../../crates/onec-mcp" }
+tokio = { version = "1", features = ["rt-multi-thread"] }
+cxx = "1"
+cxx-qt = "0.10"
+cxx-qt-lib = { version = "0.10", features = ["qt_full"] }
+serde_json = "1"
+
+[build-dependencies]
+cxx-qt-build = "0.10"

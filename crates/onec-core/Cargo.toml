@@ -1,0 +1,14 @@
+[package]
+name = "onec-core"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "1C:Enterprise infobase list, installed platforms and launch command lines"
+publish = false
+
+[dependencies]
+regex = "1"
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+tempfile = "3"
