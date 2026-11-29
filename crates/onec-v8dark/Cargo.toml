@@ -1,0 +1,13 @@
+[package]
+name = "onec-v8dark"
+version = "0.1.0"
+description = "LD_PRELOAD dark theme for the 1C:Enterprise Configurator and client on Linux"
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "v8dark"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+libc = "0.2"
