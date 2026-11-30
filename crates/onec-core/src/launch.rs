@@ -153,6 +153,7 @@ pub fn look_env(
     let Some(lib) = lib.filter(|_| cfg!(unix) && !(look == Look::Original && !rounded)) else {
         return Vec::new();
     };
+    let lib = preloadable(lib, &crate::cache_dir());
     let mut env = vec![
         ("LD_PRELOAD".to_string(), lib.display().to_string()),
         ("V8DARK_RADIUS".to_string(), radius.min(300).to_string()),
@@ -168,6 +169,28 @@ pub fn look_env(
         env.push(flag("V8DARK_FRAMES"));
     }
     env
+}
+
+/// ld.so splits `LD_PRELOAD` on spaces and colons, so a library under such a path is
+/// reached through a symlink in `cache` (falls back to `lib` if that is not possible).
+fn preloadable(lib: PathBuf, cache: &Path) -> PathBuf {
+    let bad = |p: &Path| {
+        p.to_string_lossy()
+            .contains(|c: char| c.is_whitespace() || c == ':')
+    };
+    if !bad(&lib) {
+        return lib;
+    }
+    let link = cache.join("libv8dark.so");
+    #[cfg(unix)]
+    if !bad(&link) && link != lib {
+        let _ = std::fs::create_dir_all(cache);
+        let _ = std::fs::remove_file(&link);
+        if std::os::unix::fs::symlink(&lib, &link).is_ok() {
+            return link;
+        }
+    }
+    lib
 }
 
 fn command(cmd: &[String]) -> Result<Command> {
@@ -324,5 +347,26 @@ mod tests {
         assert_eq!(env(Look::Dark, true, 999, false)[1].1, "300");
         assert!(env(Look::Original, false, 100, false).is_empty());
         assert!("neon".parse::<Look>().is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn preload_path_without_spaces() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("work new");
+        std::fs::create_dir_all(&dir).unwrap();
+        let lib = dir.join("libv8dark.so");
+        std::fs::write(&lib, "x").unwrap();
+        let cache = tmp.path().join("cache");
+        let got = preloadable(lib.clone(), &cache);
+        assert_eq!(got, cache.join("libv8dark.so"));
+        assert_eq!(std::fs::read_to_string(&got).unwrap(), "x");
+        let plain = cache.join("plain.so");
+        assert_eq!(preloadable(plain.clone(), &cache), plain);
+        assert_eq!(
+            preloadable(lib.clone(), &dir),
+            lib,
+            "cache with a space: unchanged"
+        );
     }
 }
