@@ -1,3 +1,6 @@
 /target
 .build/
 .coverage
+.env
+*.bak
+docs/1c-dark-analysis.md

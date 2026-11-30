@@ -1,0 +1,20 @@
+name: Taklif / Предложение
+description: Yangi imkoniyat yoki yaxshilash
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qanday muammoni hal qiladi / Какую задачу решает
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Taklif / Предложение
+    validations:
+      required: true
+  - type: textarea
+    id: alt
+    attributes:
+      label: Boshqa variantlar / Альтернативы

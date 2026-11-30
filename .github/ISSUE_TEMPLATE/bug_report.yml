@@ -1,0 +1,42 @@
+name: Xato / Ошибка
+description: Nimadir ishlamayapti
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Nima bo'ldi / Что произошло
+      description: Qanday kutgandingiz va aslida nima bo'ldi
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Qanday takrorlash mumkin / Шаги
+      placeholder: |
+        1. onec-mod run "Baza" --designer
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Qism / Компонент
+      options: [Launcher (oyna), CLI, Qorong'i tema (v8dark), MCP, BSL tekshiruvi, Boshqa]
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: 1C platforma versiyasi
+      placeholder: 8.3.25.1374 / 8.5.4.2072
+  - type: input
+    id: os
+    attributes:
+      label: OS
+      placeholder: Ubuntu 24.04 / Windows 11
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log / skrinshot
+      render: text
