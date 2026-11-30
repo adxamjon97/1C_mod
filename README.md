@@ -86,6 +86,13 @@ Batafsil: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Qarorlar: [docs/adr](doc
 - [Konfiguratsiya MCP](crates/onec-mcp/README.md)
 - [Hissa qo'shish](CONTRIBUTING.md) · [Xavfsizlik](SECURITY.md)
 
+## Xizmatlar
+
+1C mod bepul va ochiq. Tayyor natija kerak bo'lsa:
+
+- **Modul yaratish va o'rnatib berish — $50.** Buyurtma: [@Great_Master0](https://t.me/Great_Master0).
+- **Taklif va g'oyalar bepul qabul qilinadi:** [issue](https://github.com/adxamjon97/1C_mod/issues) oching yoki Telegram'da [@Great_Master0](https://t.me/Great_Master0) ga yozing. Ma'qul kelsa, loyihaga qo'shamiz.
+
 ## Litsenziya
 
 [MIT](LICENSE-MIT) yoki [Apache-2.0](LICENSE-APACHE), tanlash sizda.

@@ -68,6 +68,13 @@ cargo run --release -p onec-mcp          # по выгрузке конфигу�
 
 Документация проекта на узбекском: [архитектура](docs/ARCHITECTURE.md), [руководство разработчика](docs/DEVELOPMENT.md), [ADR](docs/adr/README.md), [MCP конфигурации](crates/onec-mcp/README.md), [участие](CONTRIBUTING.md).
 
+## Услуги
+
+1C mod бесплатный и открытый. Если нужен готовый результат под ключ:
+
+- **Создание и установка модуля — $50.** Заказ: [@Great_Master0](https://t.me/Great_Master0).
+- **Предложения и идеи принимаем бесплатно:** откройте [issue](https://github.com/adxamjon97/1C_mod/issues) или напишите в Telegram: [@Great_Master0](https://t.me/Great_Master0). Если предложение подходит, добавим его в проект.
+
 ## Лицензия
 
 [MIT](LICENSE-MIT) или [Apache-2.0](LICENSE-APACHE) на ваш выбор.
