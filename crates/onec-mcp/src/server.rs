@@ -20,7 +20,11 @@ Configuration access: A workspace is a configuration \
 dumped to XML/BSL files. Start with workspace_list (or workspace_attach for an existing dump \
 folder), then list_metadata -> get_object -> read_module / read_form; use search_code and \
 find_method to navigate code. Paths are relative to the workspace dump. Object names look like \
-Catalog.Товары or Справочник.Товары; forms like Catalog.Товары.Form.ФормаЭлемента.";
+Catalog.Товары or Справочник.Товары; forms like Catalog.Товары.Form.ФормаЭлемента. \
+Code checks: check_code runs BSL Language Server on a module or folder (errors, bugs, \
+vulnerabilities, code smells with Sonar severities); get_complexity ranks modules by cognitive \
+complexity. Rule docs: https://1c-syntax.github.io/bsl-language-server/diagnostics/<code>/. \
+Suppress a rule in code with `// BSLLS:<code>-off` ... `// BSLLS:<code>-on`.";
 
 #[derive(Clone)]
 pub struct OnecMcp {
@@ -107,6 +111,20 @@ pub struct FormArgs {
 }
 
 #[derive(Deserialize, JsonSchema)]
+pub struct CheckArgs {
+    pub workspace: String,
+    /// Module file or folder relative to the dump, e.g. "CommonModules/Общий" ("" = whole configuration, slow on big ones)
+    #[serde(default)]
+    pub path: String,
+    /// check_code: info (default), minor, major, critical or blocker
+    #[serde(default)]
+    pub min_severity: String,
+    /// Maximum rows (default 200 issues / 20 modules)
+    #[serde(default)]
+    pub limit: usize,
+}
+
+#[derive(Deserialize, JsonSchema)]
 pub struct InfobasesArgs {
     /// Substring of the name or list folder, case-insensitive ("" = all)
     #[serde(default)]
@@ -163,12 +181,18 @@ impl OnecMcp {
         Self {
             root,
             launcher,
-            tool_router: Self::tool_router(),
+            tool_router: Self::tool_router() + Self::check_router(),
         }
     }
 
     fn reg(&self) -> Registry {
         Registry::new(&self.root)
+    }
+
+    async fn check(&self, a: &CheckArgs) -> anyhow::Result<onec_check::Report> {
+        let src = self.reg().get(&a.workspace)?.src;
+        let path = a.path.clone();
+        tokio::task::spawn_blocking(move || onec_check::bslls::analyze(&src, &path)).await?
     }
 
     /// Infobases from the user's list: name, folder, connection, wanted version, the platform it would start with, client.
@@ -301,6 +325,42 @@ impl OnecMcp {
     #[tool(annotations(read_only_hint = true))]
     pub async fn read_form(&self, Parameters(a): Parameters<FormArgs>) -> Result<String, String> {
         json(self.reg().dump(&a.workspace).and_then(|d| d.form(&a.form)))
+    }
+}
+
+#[tool_router(router = check_router)]
+impl OnecMcp {
+    /// BSL Language Server diagnostics for a module or folder: per-category summary and issues, worst first.
+    #[tool(annotations(read_only_hint = true))]
+    pub async fn check_code(&self, Parameters(a): Parameters<CheckArgs>) -> Result<String, String> {
+        let min = match a.min_severity.as_str() {
+            "" => Ok(onec_check::Severity::Info),
+            s => onec_check::Severity::parse(s).ok_or(format!("min_severity: unknown {s:?}")),
+        }?;
+        let limit = if a.limit == 0 { 200 } else { a.limit };
+        json(self.check(&a).await.map(|r| {
+            let sel = r.select("", min);
+            serde_json::json!({
+                "summary": r.summary(),
+                "total": sel.len(),
+                "issues": sel.into_iter().take(limit).collect::<Vec<_>>(),
+            })
+        }))
+    }
+
+    /// Modules ranked by cognitive complexity (with cyclomatic complexity, lines, methods).
+    #[tool(annotations(read_only_hint = true))]
+    pub async fn get_complexity(
+        &self,
+        Parameters(a): Parameters<CheckArgs>,
+    ) -> Result<String, String> {
+        let top = if a.limit == 0 { 20 } else { a.limit };
+        json(self.check(&a).await.map(|r| {
+            r.most_complex("", top)
+                .into_iter()
+                .cloned()
+                .collect::<Vec<_>>()
+        }))
     }
 }
 

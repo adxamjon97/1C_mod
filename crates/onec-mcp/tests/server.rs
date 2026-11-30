@@ -79,3 +79,41 @@ async fn attach_then_query_through_tools() {
         .unwrap();
     assert!(o.contains("Catalogs/Кассы/Ext/ObjectModule.bsl"));
 }
+
+#[tokio::test]
+async fn check_tools_validate_arguments() {
+    let work = tempfile::tempdir().unwrap();
+    let s = OnecMcp::new(work.path().to_path_buf());
+    s.workspace_attach(Parameters(AttachArgs {
+        name: "demo".into(),
+        dir: cfg83(),
+    }))
+    .await
+    .unwrap();
+    let args = |path: &str, min: &str| {
+        Parameters(CheckArgs {
+            workspace: "demo".into(),
+            path: path.into(),
+            min_severity: min.into(),
+            limit: 0,
+        })
+    };
+    assert!(
+        s.check_code(args("", "worst"))
+            .await
+            .unwrap_err()
+            .contains("min_severity")
+    );
+    assert!(
+        s.check_code(args("../..", ""))
+            .await
+            .unwrap_err()
+            .contains("inside the dump")
+    );
+    assert!(
+        s.get_complexity(args("Nope", ""))
+            .await
+            .unwrap_err()
+            .contains("not in the dump")
+    );
+}
