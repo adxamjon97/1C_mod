@@ -1,6 +1,6 @@
 # ADR 0005: Bir tugma bilan konvertatsiya: cf/cfe/epf/erf ↔ EDT loyiha
 
-Holat: taklif (egasining tasdig'ini kutmoqda). Sana: 2026-11-30.
+Holat: qabul qilindi (2026-11-30, egasi "barcha tredlar ishga tushsin"). Sana: 2026-11-30.
 
 ## Kontekst
 

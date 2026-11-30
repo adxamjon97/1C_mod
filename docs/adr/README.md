@@ -8,7 +8,7 @@ Har bir muhim texnik qaror alohida faylda yoziladi: kontekst, qaror, oqibatlar. 
 | [0002](0002-mcp-dev-and-app-control.md) | AI uchun MCP: kodni o'qish/yozish, bazaga qo'llash, ilovani boshqarish | qabul qilindi |
 | [0003](0003-rust-core.md) | Yadroni Rust'ga ko'chirish, Cargo workspace | taklif |
 | [0004](0004-bsl-diagnostics.md) | BSL kodini tekshirish | taklif |
-| [0005](0005-edt-conversion.md) | cf/cfe/epf/erf ↔ EDT konvertatsiya (ibcmd + 1cedtcli, litsenziyasiz) | taklif |
+| [0005](0005-edt-conversion.md) | cf/cfe/epf/erf ↔ EDT konvertatsiya (ibcmd + 1cedtcli, litsenziyasiz) | qabul qilindi |
 
 ## Yangi ADR
 
