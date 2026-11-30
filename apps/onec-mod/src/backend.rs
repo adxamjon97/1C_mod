@@ -4,9 +4,9 @@
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 use onec_core::{
-    FileFacts, Infobase, Look, Mode, Platform, build_command, cache_dir, file_facts, inspect_file_base, connect_string, create_file_infobase,
-    find_platforms, look_env, parse_ibases, pick_platform, save_infobase, spawn, window_mode,
-    with_window_mode,
+    FileFacts, Infobase, Look, Mode, Platform, build_command, cache_dir, connect_string,
+    create_file_infobase, file_facts, find_platforms, inspect_file_base, look_env, parse_ibases,
+    pick_platform, save_infobase, spawn, window_mode, with_window_mode,
 };
 use serde_json::json;
 use std::path::PathBuf;
@@ -160,14 +160,24 @@ impl qobject::LauncherCore {
     fn info(&self, name: &QString) -> QString {
         let name = name.to_string();
         let core = self.rust();
-        let Some(ib) = core.bases.iter().find(|b| b.name == name) else { return QString::from("{}") };
-        let (kind, location) = match (ib.connect.get("File"), ib.connect.get("Srvr"), ib.connect.get("ws")) {
+        let Some(ib) = core.bases.iter().find(|b| b.name == name) else {
+            return QString::from("{}");
+        };
+        let (kind, location) = match (
+            ib.connect.get("File"),
+            ib.connect.get("Srvr"),
+            ib.connect.get("ws"),
+        ) {
             (Some(f), _, _) => ("file", f.clone()),
             (_, Some(_), _) => ("server", target(&ib.connect)),
             (_, _, Some(w)) => ("web", w.clone()),
             _ => ("unknown", String::new()),
         };
-        let facts = if kind == "file" { file_facts(std::path::Path::new(&location)) } else { FileFacts::default() };
+        let facts = if kind == "file" {
+            file_facts(std::path::Path::new(&location))
+        } else {
+            FileFacts::default()
+        };
         let info = json!({
             "kind": kind, "location": location, "exists": facts.exists,
             "size": facts.size, "modified": facts.modified, "format": facts.format,
@@ -179,7 +189,10 @@ impl qobject::LauncherCore {
         let name = name.to_string();
         let core = self.rust();
         let ib = core.bases.iter().find(|b| b.name == name).cloned();
-        let platform = ib.as_ref().and_then(|ib| pick_platform(&core.platforms, &ib.version)).cloned();
+        let platform = ib
+            .as_ref()
+            .and_then(|ib| pick_platform(&core.platforms, &ib.version))
+            .cloned();
         let qt = self.qt_thread();
         std::thread::spawn(move || {
             let result = match (ib, platform) {
@@ -193,7 +206,9 @@ impl qobject::LauncherCore {
                 }),
                 Err(e) => json!({ "error": e }),
             };
-            let _ = qt.queue(move |obj| obj.inspected(QString::from(&name), QString::from(&json.to_string())));
+            let _ = qt.queue(move |obj| {
+                obj.inspected(QString::from(&name), QString::from(&json.to_string()))
+            });
         });
     }
 
