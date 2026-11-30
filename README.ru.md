@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/launcher/rust-app.png" width="320" alt="1C mod launcher">
+  <img src="docs/screenshots/launcher/home.png" width="760" alt="1C mod launcher">
 </p>
 
 ## Что это
@@ -39,7 +39,7 @@
 ## Скриншоты
 
 <table>
-<tr><td align="center"><a href="docs/screenshots/launcher/launch-settings-modes.png"><img src="docs/screenshots/launcher/launch-settings-modes.png" width="400" alt="Параметры запуска базы"></a><br><sub>Параметры запуска базы</sub></td><td align="center"><a href="docs/screenshots/1c/v8dark-85/04-bsl-module.png"><img src="docs/screenshots/1c/v8dark-85/04-bsl-module.png" width="400" alt="Конфигуратор: модуль"></a><br><sub>Конфигуратор: модуль</sub></td></tr>
+<tr><td align="center"><a href="docs/screenshots/launcher/base.png"><img src="docs/screenshots/launcher/launch-settings-modes.png" width="400" alt="Лаунчер: сведения о базе"></a><br><sub>Лаунчер: сведения о базе</sub></td><td align="center"><a href="docs/screenshots/1c/v8dark-85/04-bsl-module.png"><img src="docs/screenshots/1c/v8dark-85/04-bsl-module.png" width="400" alt="Конфигуратор: модуль"></a><br><sub>Конфигуратор: модуль</sub></td></tr>
 <tr><td align="center"><a href="docs/screenshots/1c/v8dark-85/05-form-editor.png"><img src="docs/screenshots/1c/v8dark-85/05-form-editor.png" width="400" alt="Конфигуратор: редактор форм"></a><br><sub>Конфигуратор: редактор форм</sub></td><td align="center"><a href="docs/screenshots/1c/v8dark-85/07-skd.png"><img src="docs/screenshots/1c/v8dark-85/07-skd.png" width="400" alt="Конфигуратор: СКД"></a><br><sub>Конфигуратор: СКД</sub></td></tr>
 <tr><td align="center"><a href="docs/screenshots/1c/v8dark-85/08-app-home.png"><img src="docs/screenshots/1c/v8dark-85/08-app-home.png" width="400" alt="Клиент 8.5: начальная страница"></a><br><sub>Клиент 8.5: начальная страница</sub></td><td align="center"><a href="docs/screenshots/1c/v8dark-85/09-app-list.png"><img src="docs/screenshots/1c/v8dark-85/09-app-list.png" width="400" alt="Клиент 8.5: список"></a><br><sub>Клиент 8.5: список</sub></td></tr>
 <tr><td align="center"><a href="docs/screenshots/1c/v8dark-85/10-app-document.png"><img src="docs/screenshots/1c/v8dark-85/10-app-document.png" width="400" alt="Клиент 8.5: документ"></a><br><sub>Клиент 8.5: документ</sub></td><td align="center"><a href="docs/screenshots/1c/test85/home.png"><img src="docs/screenshots/1c/test85/home.png" width="400" alt="Клиент 8.5: рабочий стол"></a><br><sub>Клиент 8.5: рабочий стол</sub></td></tr>
