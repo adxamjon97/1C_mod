@@ -5,8 +5,9 @@ use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 use onec_core::{
     FileFacts, Infobase, Look, Mode, Platform, build_command, cache_dir, connect_string,
-    create_file_infobase, file_facts, find_platforms, inspect_file_base, look_env, parse_ibases,
-    pick_platform, save_infobase, spawn, window_mode, with_window_mode,
+    create_file_infobase, file_facts, find_platforms, ibcmd, inspect_file_base, look_env,
+    parse_ibases, pick_platform, save_infobase, spawn, taxi_kiosk, v8dark, window_mode,
+    with_window_mode,
 };
 use serde_json::json;
 use std::path::PathBuf;
@@ -26,6 +27,7 @@ pub mod qobject {
         #[qml_element]
         #[qproperty(QString, bases_json, cxx_name = "basesJson")]
         #[qproperty(QString, platforms_json, cxx_name = "platformsJson")]
+        #[qproperty(QString, modules_json, cxx_name = "modulesJson")]
         type LauncherCore = super::Core;
 
         /// Returns an error message for the status bar, or "" on success.
@@ -38,6 +40,7 @@ pub mod qobject {
             rounded: bool,
             radius: i32,
             frames: bool,
+            taxi: bool,
         ) -> QString;
 
         #[qinvokable]
@@ -87,6 +90,7 @@ fn ibases_path() -> PathBuf {
 pub struct Core {
     bases_json: QString,
     platforms_json: QString,
+    modules_json: QString,
     path: PathBuf,
     bases: Vec<Infobase>,
     platforms: Vec<Platform>,
@@ -99,6 +103,7 @@ impl Default for Core {
         let mut core = Core {
             bases_json: QString::default(),
             platforms_json: QString::from(&json!(names).to_string()),
+            modules_json: QString::from(&modules(&platforms).to_string()),
             path: ibases_path(),
             bases: Vec::new(),
             platforms,
@@ -106,6 +111,25 @@ impl Default for Core {
         core.reload_rows();
         core
     }
+}
+
+/// What the launcher relies on besides 1C itself, and whether it is in place.
+fn modules(platforms: &[Platform]) -> serde_json::Value {
+    let lib = v8dark();
+    let mut out = vec![json!({
+        "name": "libv8dark", "about": "тёмная тема и скругления окон 1С",
+        "ok": lib.is_some() && cfg!(unix),
+        "detail": lib.map_or("не найден".into(), |p| p.display().to_string()),
+    })];
+    out.extend(platforms.iter().map(|p| {
+        let tool = ibcmd(p);
+        json!({
+            "name": format!("ibcmd {}", p.version_text()), "about": "сведения о базе без входа",
+            "ok": tool.is_ok(),
+            "detail": tool.map_or_else(|e| e, |t| t.display().to_string()),
+        })
+    }));
+    json!(out)
 }
 
 fn target(c: &std::collections::BTreeMap<String, String>) -> String {
@@ -220,6 +244,7 @@ impl qobject::LauncherCore {
         rounded: bool,
         radius: i32,
         frames: bool,
+        taxi: bool,
     ) -> QString {
         let core = self.rust();
         let name = name.to_string();
@@ -238,7 +263,11 @@ impl qobject::LauncherCore {
             };
             let look: Look = look.to_string().parse().unwrap_or(Look::Original);
             let env = look_env(look, rounded, radius.max(0) as u32, frames, None);
-            spawn(&build_command(p, ib, mode, "")?, &env).map(drop)
+            let mut ib = ib.clone();
+            if taxi && mode == Mode::Enterprise {
+                ib.params = taxi_kiosk(&ib.params);
+            }
+            spawn(&build_command(p, &ib, mode, "")?, &env).map(drop)
         };
         QString::from(
             &run()

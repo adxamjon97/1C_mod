@@ -7,8 +7,6 @@ import "../components"
 RowLayout {
     id: bar
     property var platforms: []
-    signal addRequested()
-    signal settingsRequested()
 
     spacing: Theme.s1 + 1
 
@@ -34,14 +32,12 @@ RowLayout {
             elide: Text.ElideRight
         }
     }
-    GlassButton { text: "+"; iconName: "plus"; tip: "Добавить базу"; onClicked: addRequested() }
     GlassButton {
         text: Theme.dark ? "☀" : "☾"
         iconName: Theme.dark ? "sun" : "moon"
         tip: Theme.dark ? "Светлая тема" : "Тёмная тема"
         onClicked: Theme.prefs.dark = !Theme.dark
     }
-    GlassButton { text: "⚙"; iconName: "settings"; tip: "Настройки"; onClicked: settingsRequested() }
     Item { width: Theme.s1 }
     GlassButton { text: "–"; iconName: "minus"; tip: "Свернуть"; flat: true; implicitWidth: 28; implicitHeight: 28; onClicked: Window.window.showMinimized() }
     GlassButton { text: "✕"; iconName: "x"; tip: "Закрыть"; flat: true; tone: Theme.danger; implicitWidth: 28; implicitHeight: 28; onClicked: Window.window.close() }

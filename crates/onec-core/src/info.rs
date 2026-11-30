@@ -103,7 +103,7 @@ pub fn config_summary(export: &Path) -> Result<ConfigSummary> {
 }
 
 /// `ibcmd` next to the platform's `1cv8`.
-fn ibcmd(platform: &Platform) -> Result<PathBuf> {
+pub fn ibcmd(platform: &Platform) -> Result<PathBuf> {
     let exe = platform
         .exe
         .with_file_name(if cfg!(windows) { "ibcmd.exe" } else { "ibcmd" });

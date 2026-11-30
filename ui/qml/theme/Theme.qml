@@ -15,6 +15,7 @@ QtObject {
         property bool rounded1c: true // round 1C buttons, fields and frames
         property int radius1c: 100 // corner radius of 1C controls, percent of the default
         property bool frames1c: false // frames around 1C spreadsheet, HTML and list fields
+        property bool taxi1c: true // start 1C:Enterprise in Taxi, kiosk mode (never the 8.5 interface)
         property bool noise: true // animated Perlin-noise backdrop
         property real tint: 0.86 // window opacity: 0 = see-through, 1 = solid
         property string recent: "[]" // JSON list of recently launched base names, newest first

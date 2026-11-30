@@ -4,9 +4,9 @@ import QtQuick.Layouts
 import "../theme"
 import "../components"
 
-// "Паспорт" of an infobase without logging in: where it is, how big, which platform; for
+// Inside the base page: "паспорт" of an infobase without logging in: where it is, how big, which platform; for
 // file bases, on request, what the configuration holds (ibcmd export, cached).
-GlassPopup {
+Panel {
     id: dlg
     required property QtObject backend
     property var row: ({})
@@ -52,8 +52,6 @@ GlassPopup {
 
     contentItem: ColumnLayout {
         spacing: 4
-        DialogTitle { text: "Сведения о базе" }
-        Text { text: dlg.row.name || ""; color: Theme.accent; font.pixelSize: 12; elide: Text.ElideRight; Layout.fillWidth: true; Layout.bottomMargin: 6 }
 
         GridLayout {
             columns: 2
@@ -92,21 +90,23 @@ GlassPopup {
                 color: Theme.fg; font.pixelSize: Theme.f2; font.bold: true; elide: Text.ElideRight; Layout.fillWidth: true
             }
             Caption { text: dlg.config ? [dlg.config.vendor, dlg.config.compatibility].filter(s => s).join("  ·  ") : "" }
-            Repeater {
-                model: dlg.config ? dlg.kinds.filter(k => dlg.config.counts[k[0]]) : []
-                RowLayout {
-                    required property var modelData
-                    Layout.fillWidth: true
-                    Text { text: modelData[1]; color: Theme.fgDim; font.pixelSize: Theme.f1; Layout.fillWidth: true }
-                    Text { text: dlg.config.counts[modelData[0]]; color: Theme.fg; font.pixelSize: Theme.f1; font.bold: true }
+            GridLayout {
+                columns: 2
+                columnSpacing: Theme.s4
+                rowSpacing: 2
+                Layout.fillWidth: true
+                Repeater {
+                    model: dlg.config ? dlg.kinds.filter(k => dlg.config.counts[k[0]]) : []
+                    RowLayout {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Text { text: modelData[1]; color: Theme.fgDim; font.pixelSize: Theme.f1; Layout.fillWidth: true }
+                        Text { text: dlg.config.counts[modelData[0]]; color: Theme.fg; font.pixelSize: Theme.f1; font.bold: true }
+                    }
                 }
             }
             Caption { text: "Расширения: " + (dlg.config && dlg.config.extensions.length ? dlg.config.extensions.join(", ") : "нет") }
         }
-        DialogButtons {
-            okText: "Закрыть"
-            cancellable: false
-            onAccepted: dlg.close()
-        }
+        Item { Layout.fillHeight: true }
     }
 }

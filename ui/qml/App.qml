@@ -7,8 +7,9 @@ Main {
     backend: QtObject {
         readonly property var bases: JSON.parse(core.basesJson || "[]")
         readonly property var platforms: JSON.parse(core.platformsJson || "[]")
-        function launch(name, designer, look, rounded, radius, frames) {
-            return core.launch(name, designer, look, rounded, radius, frames)
+        readonly property var modules: JSON.parse(core.modulesJson || "[]")
+        function launch(name, designer, look, rounded, radius, frames, taxi) {
+            return core.launch(name, designer, look, rounded, radius, frames, taxi)
         }
         function saveSettings(name, version, client, params, mode) {
             return core.saveSettings(name, version, client, params, mode)

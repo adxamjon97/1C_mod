@@ -63,6 +63,7 @@ GlassPanel {
         }
         ColumnLayout {
             Layout.fillWidth: true
+            Layout.minimumWidth: 0 // long names elide instead of pushing the buttons out
             Layout.leftMargin: Theme.s2
             spacing: 2
             RowLayout {
@@ -70,6 +71,7 @@ GlassPanel {
                 Layout.fillWidth: true
                 Text {
                     Layout.fillWidth: implicitWidth > width
+                    Layout.minimumWidth: 0
                     Layout.maximumWidth: implicitWidth
                     text: card.modelData.name
                     color: Theme.fg

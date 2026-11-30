@@ -62,13 +62,16 @@ apps/onec-mod/       bitta binar: oyna (cxx-qt `LauncherCore`), list/run, mcp
 ui/icons/            Lucide SVG (ISC), QML IconImage bilan bo'yaladi
 ui/qml/
     App.qml          Rust ilovasining kirish nuqtasi: LauncherCore'ni `backend` shakliga moslaydi
-    Main.qml         faqat yig'uvchi: backend'ni view va dialoglarga ulaydi
+    Main.qml         faqat yig'uvchi: chapda menyu va bazalar ro'yxati, o'ngda tanlangan sahifa
+                     (oyna 1100 × 680 = 1 : φ, ro'yxat eni 1/φ²)
     theme/           Theme singleton: sozlamalar, oltin nisbat tokenlari, ranglar
     shaders/         noise.frag (Perlin fBm fon) va kompilyatsiya qilingan .qsb
-    components/      takrorlanadigan: GlassButton, GlassPanel, GlassPopup, Field, Caption,
-                     Hint, LabeledSwitch, VersionComboBox, DialogTitle, DialogButtons
+    components/      takrorlanadigan: GlassButton, GlassPanel, Panel (o'ng panel sahifasi), Card,
+                     NavItem, SectionLabel, Field, Caption, Hint, LabeledSwitch, VersionComboBox,
+                     DialogTitle, DialogButtons
     views/           Background, TitleBar, SearchField, InfobaseCard, InfobaseList, StatusBar
-    dialogs/         SettingsDialog, LaunchSettingsDialog, AddInfobaseDialog
+    pages/           o'ng panel: HomePage (statistika, modullar, o'zgarishlar), BasePage (InfoPage +
+                     LaunchSettingsPage tablari), SettingsPage, AddInfobasePage
 ```
 
 ## Tekshiruv

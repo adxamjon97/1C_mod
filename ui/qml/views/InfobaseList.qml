@@ -11,6 +11,7 @@ ListView {
     signal launch(string name, bool designer)
     signal editRequested(var row)
     signal infoRequested(var row)
+    signal picked(var row)
 
     function tagFor(folder) {
         return folder === "Недавние" ? Theme.accent : Theme.spectrum(Math.max(0, folders.indexOf(folder)))
@@ -73,7 +74,7 @@ ListView {
         width: ListView.view.width - Theme.s2
         x: Theme.s1 - 1
         tag: list.tagFor(modelData.folder)
-        onPicked: list.currentIndex = index
+        onPicked: { list.currentIndex = index; list.picked(modelData) }
         onLaunch: designer => list.launch(modelData.name, designer)
         onEditRequested: list.editRequested(modelData)
         onInfoRequested: list.infoRequested(modelData)

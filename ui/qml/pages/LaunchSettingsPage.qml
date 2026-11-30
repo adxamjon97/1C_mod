@@ -4,8 +4,8 @@ import QtQuick.Layouts
 import "../theme"
 import "../components"
 
-// Per-base launch settings: platform version, client type, window mode, extra 1C switches.
-GlassPopup {
+// Inside the base page: per-base launch settings: platform version, client type, window mode, extra 1C switches.
+Panel {
     id: dlg
     required property QtObject backend
     property string base: ""
@@ -24,13 +24,11 @@ GlassPopup {
     function save() {
         error.text = backend.saveSettings(base, version.mask, client.currentValue, params.text,
                                           modes.checkedButton ? modes.checkedButton.mode : "Normal")
-        if (!error.text) { close(); saved(base) }
+        if (!error.text) saved(base)
     }
 
     contentItem: ColumnLayout {
         spacing: 6
-        DialogTitle { text: "Параметры запуска" }
-        Text { text: dlg.base; color: Theme.accent; font.pixelSize: 12; elide: Text.ElideRight; Layout.fillWidth: true; Layout.bottomMargin: 6 }
         Caption { text: "Версия платформы" }
         VersionComboBox { id: version; platforms: dlg.backend.platforms }
         Caption { text: "Тип клиента" }
@@ -47,6 +45,7 @@ GlassPopup {
             ]
         }
         Caption { text: "Режим окна 1С:Предприятия" }
+        Hint { text: "Сейчас включено «Такси в режиме киоска» (Настройки): при запуске будет киоск"; visible: Theme.prefs.taxi1c }
         ButtonGroup { id: modes }
         GridLayout {
             columns: 2
@@ -78,5 +77,6 @@ GlassPopup {
             onRejected: dlg.close()
             onAccepted: dlg.save()
         }
+        Item { Layout.fillHeight: true }
     }
 }

@@ -24,12 +24,16 @@ TestCase {
         QtObject {
             property var bases: []
             readonly property var platforms: ["8.5.4.2072"]
+            readonly property var modules: [
+                { name: "libv8dark", about: "тёмная тема", ok: true, detail: "/x/libv8dark.so" },
+                { name: "ibcmd 8.5.4.2072", about: "сведения без входа", ok: false, detail: "ibcmd не найден" }
+            ]
             property var launched: [] // [name, "ENTERPRISE" | "DESIGNER", params]
             function row(name) { return bases.find(b => b.name === name) }
-            function launch(name, designer) {
+            function launch(name, designer, look, rounded, radius, frames, taxi) {
                 const b = row(name)
                 if (!b || !b.platform) return name + ": подходящая платформа не установлена"
-                launched = launched.concat([[name, designer ? "DESIGNER" : "ENTERPRISE", b.params, b.windowMode]])
+                launched = launched.concat([[name, designer ? "DESIGNER" : "ENTERPRISE", b.params, b.windowMode, taxi]])
                 return ""
             }
             function saveSettings(name, version, client, params, mode) {
@@ -75,6 +79,7 @@ TestCase {
         win.prefs.dark = true; win.prefs.liquid = true; win.prefs.compact = true
         win.prefs.recent = "[]"; win.recentSnapshot = "[]"
         win.prefs.look1c = "dark"; win.prefs.rounded1c = true; win.prefs.radius1c = 100; win.prefs.frames1c = false
+        win.prefs.taxi1c = true
         win.requestActivate()
         tryVerify(() => win.active)
         wait(200)
@@ -128,6 +133,7 @@ TestCase {
         return found[0]
     }
     function names() { return win.shown.map(b => b.name) }
+    function list() { return named("list") }
 
     // --- acting like a user ------------------------------------------------------------
     function click(it) { mouseClick(it); wait(150) }
@@ -200,7 +206,7 @@ TestCase {
     }
 
     function test_settings_dialog_switches_change_prefs() {
-        click(item({ tip: "Настройки" }))
+        click(named("navSettings"))
         const dlg = named("settings")
         verify(dlg.visible)
         click(item({ text: "Рамки у таблиц и HTML 1С" }))
@@ -216,7 +222,7 @@ TestCase {
     }
 
     function test_accent_swatch() {
-        click(item({ tip: "Настройки" }))
+        click(named("navSettings"))
         click(all(win.contentItem.parent, o => o.modelData === "#f472b6" && shownItem(o))[0])
         compare(win.prefs.accent, "#f472b6")
     }
@@ -229,7 +235,7 @@ TestCase {
         type("/L ru")
         click(item({ text: "Киоск" }))
         click(item({ text: "Сохранить" }))
-        tryVerify(() => !dlg.visible)
+        verify(dlg.visible, "the base page stays open after saving")
         compare(backend.row("Демо БСП").params, "/L ru")
         compare(backend.row("Демо БСП").windowMode, "Kiosk")
     }
@@ -245,7 +251,7 @@ TestCase {
     }
 
     function test_add_server_base_by_typing() {
-        click(item({ tip: "Добавить базу" }))
+        click(named("navAdd"))
         const dlg = named("addDialog")
         click(named("name", dlg.contentItem))
         type("Склад на сервере")
@@ -346,5 +352,38 @@ TestCase {
         click(named("inspect", dlg.contentItem))
         compare(dlg.config.counts.Document, 6)
         verify(all(dlg.contentItem, o => o.text === "Документы" && shownItem(o)).length === 1)
+    }
+
+    function test_home_page_is_shown_first_with_totals_and_modules() {
+        const home = named("home")
+        verify(home.visible)
+        compare(named("statBases").value, 4)
+        compare(named("statModules").value, 1)
+        verify(all(home, o => o.text === "Нет платформы 8.3 для «Старый склад»" && o.font && shownItem(o)).length === 1)
+        verify(home.changed.length > 0, "file bases changed last are listed")
+    }
+
+    function test_clicking_a_card_opens_its_page_on_the_right() {
+        click(card("Демо БСП"))
+        const page = named("basePage")
+        verify(page.visible && !named("home").visible)
+        compare(page.row.name, "Демо БСП")
+        verify(named("infoDialog").visible)
+        click(named("run", page))
+        compare(backend.launched[0][0], "Демо БСП")
+        key(Qt.Key_Down) // the page follows the keyboard
+        compare(page.row.name, win.shown[list().currentIndex].name)
+        click(named("navHome"))
+        verify(named("home").visible)
+    }
+
+    function test_enterprise_starts_in_taxi_kiosk_unless_switched_off() {
+        win.run("Демо БСП", false)
+        compare(backend.launched[0][4], true)
+        click(named("navSettings"))
+        click(item({ text: "Такси в режиме киоска" }))
+        verify(!win.prefs.taxi1c)
+        win.run("Демо БСП", false)
+        compare(backend.launched[1][4], false)
     }
 }

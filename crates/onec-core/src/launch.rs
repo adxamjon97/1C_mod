@@ -101,6 +101,19 @@ pub fn with_window_mode(params: &str, mode: &str) -> Result<String> {
     })
 }
 
+/// `params` for Taxi in kiosk mode: `/iTaxi` (not the 8.5 interface) and `/MainWindowMode Kiosk`.
+pub fn taxi_kiosk(params: &str) -> String {
+    let kiosk = with_window_mode(params, "Kiosk").unwrap_or_default();
+    if kiosk
+        .split_whitespace()
+        .any(|t| t.eq_ignore_ascii_case("/iTaxi"))
+    {
+        kiosk
+    } else {
+        format!("/iTaxi {kiosk}")
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Look {
     Dark,
@@ -123,7 +136,7 @@ impl std::str::FromStr for Look {
 }
 
 /// libv8dark: `ONEC_V8DARK`, else next to our executable, else the one cargo built here.
-fn v8dark() -> Option<PathBuf> {
+pub fn v8dark() -> Option<PathBuf> {
     let beside = std::env::current_exe()
         .ok()
         .and_then(|e| Some(e.parent()?.join("libv8dark.so")));
@@ -316,6 +329,19 @@ mod tests {
         assert_eq!(with_window_mode(&p, "Normal").unwrap(), "/L ru");
         assert_eq!(window_mode("/mainwindowmode kiosk"), "Kiosk");
         assert!(with_window_mode("", "Fullscreen").is_err());
+    }
+
+    #[test]
+    fn taxi_in_kiosk() {
+        assert_eq!(taxi_kiosk(""), "/iTaxi /MainWindowMode Kiosk");
+        assert_eq!(
+            taxi_kiosk("/L ru /MainWindowMode Workplace"),
+            "/iTaxi /L ru /MainWindowMode Kiosk"
+        );
+        assert_eq!(
+            taxi_kiosk("/itaxi /MainWindowMode Kiosk"),
+            "/itaxi /MainWindowMode Kiosk"
+        );
     }
 
     #[test]

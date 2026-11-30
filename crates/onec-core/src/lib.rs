@@ -8,11 +8,11 @@ mod platform;
 
 pub use ibases::{Infobase, connect_string, default_ibases, parse_ibases, save_infobase};
 pub use info::{
-    ConfigSummary, FileFacts, cache_dir, config_summary, file_facts, inspect_file_base,
+    ConfigSummary, FileFacts, cache_dir, config_summary, file_facts, ibcmd, inspect_file_base,
 };
 pub use launch::{
     LOOKS, Look, Mode, WINDOW_MODES, build_command, create_file_infobase, look_env, spawn,
-    window_mode, with_window_mode,
+    taxi_kiosk, v8dark, window_mode, with_window_mode,
 };
 pub use platform::{Platform, Version, default_roots, find_platforms, pick_platform};
 

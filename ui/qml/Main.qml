@@ -4,19 +4,19 @@ import QtQuick.Controls.Material
 import QtQuick.Layouts
 import "theme"
 import "views"
-import "dialogs"
+import "pages"
 import "components"
 
-// Composition root: wires the backend to views and dialogs. Look and feel lives in the parts.
+// Composition root: menu and infobase list on the left, the chosen page on the right. Look and feel lives in the parts.
 ApplicationWindow {
     id: win
     required property QtObject backend
     readonly property QtObject prefs: Theme.prefs // handle for tests and screenshot scripts
 
-    width: 440
-    height: 712 // 440 × φ
-    minimumWidth: 360
-    minimumHeight: 380
+    width: 1100
+    height: 680 // 1100 / φ; the list takes 1/φ² of the width, the page the rest
+    minimumWidth: 760
+    minimumHeight: 470
     visible: true
     title: "1С Лаунчер"
     flags: Qt.Window | Qt.FramelessWindowHint
@@ -48,10 +48,15 @@ ApplicationWindow {
 
     function run(name, designer) {
         const err = backend.launch(name, designer, Theme.prefs.look1c, Theme.prefs.rounded1c,
-                                   Theme.prefs.radius1c, Theme.prefs.frames1c)
+                                   Theme.prefs.radius1c, Theme.prefs.frames1c, Theme.prefs.taxi1c)
         if (!err) Theme.remember(name)
         toast.show(err || (name + (designer ? ": открывается конфигуратор" : ": запускается")), err !== "")
     }
+
+    // right-hand pane
+    function showPage(page) { pages.currentIndex = page.StackLayout.index }
+    function showBase(row, tab) { basePage.show(row, tab) }
+    function goHome() { showPage(homePage); search.focusInput() }
 
     Background { anchors.fill: parent }
 
@@ -64,34 +69,97 @@ ApplicationWindow {
             objectName: "titleBar"
             Layout.fillWidth: true
             platforms: backend.platforms
-            onAddRequested: addDialog.openFresh()
-            onSettingsRequested: settingsDialog.open()
         }
-        SearchField {
-            id: search
-            objectName: "search"
-            Layout.fillWidth: true
-            onAccepted: designer => list.launchCurrent(designer)
-            onMoved: step => step > 0 ? list.incrementCurrentIndex() : list.decrementCurrentIndex()
-            onEditRequested: list.editCurrent()
-        }
-        InfobaseList {
-            id: list
-            objectName: "list"
+        RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            model: win.shown
-            folders: win.folders
-            hasBases: backend.bases.length > 0
-            onLaunch: (name, designer) => win.run(name, designer)
-            onEditRequested: row => launchDialog.edit(row)
-            onInfoRequested: row => infoDialog.show(row)
-        }
-        StatusBar {
-            id: status
-            objectName: "status"
-            Layout.fillWidth: true
-            count: backend.bases.length
+            spacing: Theme.s3
+
+            // left: menu and the infobase list, 1 : φ against the right pane
+            ColumnLayout {
+                Layout.preferredWidth: Math.round(win.width / (Theme.phi * Theme.phi))
+                Layout.minimumWidth: 300
+                Layout.fillWidth: false // its children fill; the column itself keeps its share
+                Layout.fillHeight: true
+                spacing: Theme.s2
+
+                SearchField {
+                    id: search
+                    objectName: "search"
+                    Layout.fillWidth: true
+                    onAccepted: designer => list.launchCurrent(designer)
+                    onMoved: step => step > 0 ? list.incrementCurrentIndex() : list.decrementCurrentIndex()
+                    onEditRequested: list.editCurrent()
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    NavItem { objectName: "navHome"; text: "Главная"; iconName: "sparkles"; current: pages.currentIndex === homePage.StackLayout.index; onClicked: win.goHome() }
+                    NavItem { objectName: "navAdd"; text: "Добавить базу"; iconName: "plus"; current: pages.currentIndex === addPage.StackLayout.index; onClicked: addPage.openFresh() }
+                    NavItem { objectName: "navSettings"; text: "Настройки"; iconName: "settings"; current: pages.currentIndex === settingsPage.StackLayout.index; onClicked: settingsPage.open() }
+                }
+                InfobaseList {
+                    id: list
+                    objectName: "list"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    model: win.shown
+                    folders: win.folders
+                    hasBases: backend.bases.length > 0
+                    onLaunch: (name, designer) => win.run(name, designer)
+                    onPicked: row => win.showBase(row, 0)
+                    onEditRequested: row => win.showBase(row, 1)
+                    onInfoRequested: row => win.showBase(row, 0)
+                    // the keyboard walks the list; the open base follows it
+                    onCurrentIndexChanged: if (pages.currentIndex === basePage.StackLayout.index && currentIndex >= 0 && currentIndex < count)
+                        win.showBase(model[currentIndex], basePage.tab)
+                }
+                StatusBar {
+                    id: status
+                    objectName: "status"
+                    Layout.fillWidth: true
+                    count: backend.bases.length
+                }
+            }
+
+            Rectangle { Layout.fillHeight: true; width: 1; color: Theme.edge }
+
+            StackLayout {
+                id: pages
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.preferredWidth: 0 // a long text on a page must not squeeze the list
+
+                HomePage {
+                    id: homePage
+                    objectName: "home"
+                    backend: win.backend
+                    onBaseRequested: name => { const r = backend.bases.find(b => b.name === name); if (r) win.showBase(r, 0) }
+                }
+                BasePage {
+                    id: basePage
+                    objectName: "basePage"
+                    backend: win.backend
+                    onOpenRequested: win.showPage(basePage)
+                    onCloseRequested: win.goHome()
+                    onLaunch: (name, designer) => win.run(name, designer)
+                    onSaved: name => toast.show(name + ": параметры сохранены", false)
+                }
+                SettingsPage {
+                    id: settingsPage
+                    objectName: "settings"
+                    onOpenRequested: win.showPage(settingsPage)
+                    onCloseRequested: win.goHome()
+                }
+                AddInfobasePage {
+                    id: addPage
+                    objectName: "addDialog"
+                    backend: win.backend
+                    onOpenRequested: win.showPage(addPage)
+                    onCloseRequested: win.goHome()
+                    onAdded: name => toast.show(name + ": база добавлена", false)
+                }
+            }
         }
     }
 
@@ -108,26 +176,7 @@ ApplicationWindow {
         border.color: Theme.edge
     }
 
-    SettingsDialog { id: settingsDialog; objectName: "settings" }
-    LaunchSettingsDialog {
-        id: launchDialog
-        objectName: "baseDialog"
-        backend: win.backend
-        onSaved: name => toast.show(name + ": параметры сохранены", false)
-    }
-    InfoDialog {
-        id: infoDialog
-        objectName: "infoDialog"
-        backend: win.backend
-    }
-    AddInfobaseDialog {
-        id: addDialog
-        objectName: "addDialog"
-        backend: win.backend
-        onAdded: name => toast.show(name + ": база добавлена", false)
-    }
-
     Shortcut { sequences: [StandardKey.Find]; onActivated: search.focusInput() }
-    Shortcut { sequences: [StandardKey.New]; onActivated: addDialog.openFresh() }
+    Shortcut { sequences: [StandardKey.New]; onActivated: addPage.openFresh() }
     Component.onCompleted: search.focusInput()
 }

@@ -6,7 +6,7 @@ import "../theme"
 import "../components"
 
 // Add an existing file/server infobase to the list, or create a new empty file base.
-GlassPopup {
+Panel {
     id: dlg
     required property QtObject backend
     signal added(string name)
@@ -39,7 +39,8 @@ GlassPopup {
 
     contentItem: ColumnLayout {
         spacing: 6
-        DialogTitle { text: "Добавить базу"; Layout.bottomMargin: 4 }
+        DialogTitle { text: "Добавить базу" }
+        Caption { text: "Существующая файловая или серверная база, или новая пустая"; Layout.bottomMargin: Theme.s2 }
         Field { id: name; objectName: "name"; placeholderText: "Имя базы" }
         TabBar {
             id: kind
@@ -66,6 +67,7 @@ GlassPopup {
             onRejected: dlg.close()
             onAccepted: dlg.add()
         }
+        Item { Layout.fillHeight: true }
     }
 
     FolderDialog {
