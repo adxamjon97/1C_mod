@@ -10,6 +10,7 @@ ListView {
     property var folders: [] // folder names in display order, for colours
     signal launch(string name, bool designer)
     signal editRequested(var row)
+    signal infoRequested(var row)
 
     function tagFor(folder) {
         return folder === "Недавние" ? Theme.accent : Theme.spectrum(Math.max(0, folders.indexOf(folder)))
@@ -75,6 +76,7 @@ ListView {
         onPicked: list.currentIndex = index
         onLaunch: designer => list.launch(modelData.name, designer)
         onEditRequested: list.editRequested(modelData)
+        onInfoRequested: list.infoRequested(modelData)
     }
 
     Text {

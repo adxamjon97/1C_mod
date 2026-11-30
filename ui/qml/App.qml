@@ -16,6 +16,12 @@ Main {
         function addInfobase(name, folder, server, ref, group, version, create) {
             return core.addInfobase(name, folder, server, ref, group, version, create)
         }
+        function info(name) { return core.info(name) }
+        function inspect(name) { core.inspect(name) }
+        signal inspected(string name, string json)
     }
-    LauncherCore { id: core }
+    LauncherCore {
+        id: core
+        onInspected: (name, json) => backend.inspected(name, json)
+    }
 }

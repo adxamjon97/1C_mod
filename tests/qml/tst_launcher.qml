@@ -37,6 +37,16 @@ TestCase {
                     : Object.assign({}, b, { version: version, client: client, params: params, windowMode: mode }))
                 return ""
             }
+            signal inspected(string name, string json)
+            function info(name) {
+                return JSON.stringify({ kind: "file", location: row(name).target, exists: true,
+                                        size: 5 * 1048576, modified: 1764460800, format: "8.3.8" })
+            }
+            function inspect(name) {
+                inspected(name, JSON.stringify({ name: "Тест", synonym: "Тест 1c_mod", version: "1.0",
+                    vendor: "", compatibility: "Version8_3_25", counts: { Catalog: 4, Document: 6 },
+                    extensions: [] }))
+            }
             function addInfobase(name, folder, server, ref, group, version, create) {
                 if (!name.trim()) return "Укажите имя базы"
                 if (!folder.trim() && !(server.trim() && ref.trim()))
@@ -326,5 +336,15 @@ TestCase {
         click(item({ tip: "Закрыть" }))
         wait(200)
         verify(!win.visible)
+    }
+
+    function test_info_dialog_shows_facts_and_configuration() {
+        click(tool("Демо БСП", "Сведения о базе"))
+        const dlg = named("infoDialog")
+        verify(dlg.visible)
+        compare(dlg.facts.format, "8.3.8")
+        click(named("inspect", dlg.contentItem))
+        compare(dlg.config.counts.Document, 6)
+        verify(all(dlg.contentItem, o => o.text === "Документы" && shownItem(o)).length === 1)
     }
 }

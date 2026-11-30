@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import "../theme"
 import "../components"
 
-// One infobase row. ▶ is always visible; ⚙ and </> appear on hover or keyboard selection,
+// One infobase row. ▶ is always visible; i, ⚙ and </> appear on hover or keyboard selection,
 // so a long list stays calm. Near the list edges the card fades and shrinks a little,
 // which makes cards visibly slide in and out while scrolling.
 GlassPanel {
@@ -17,6 +17,7 @@ GlassPanel {
     readonly property bool showTools: hover.hovered || selected
     signal launch(bool designer)
     signal editRequested()
+    signal infoRequested()
     signal picked()
 
     readonly property string clientLabel: modelData.client === "ThinClient" ? " · тонкий"
@@ -89,6 +90,12 @@ GlassPanel {
                 font.pixelSize: Theme.f1
                 elide: Text.ElideMiddle
             }
+        }
+        GlassButton {
+            text: "i"; iconName: "info"; tip: "Сведения о базе"; implicitWidth: 30; implicitHeight: 30
+            opacity: card.showTools ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 140 } }
+            onClicked: card.infoRequested()
         }
         GlassButton {
             text: "⚙"; iconName: "sliders-horizontal"; tip: "Параметры запуска"; implicitWidth: 30; implicitHeight: 30

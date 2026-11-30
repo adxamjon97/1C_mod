@@ -85,6 +85,7 @@ ApplicationWindow {
             hasBases: backend.bases.length > 0
             onLaunch: (name, designer) => win.run(name, designer)
             onEditRequested: row => launchDialog.edit(row)
+            onInfoRequested: row => infoDialog.show(row)
         }
         StatusBar {
             id: status
@@ -113,6 +114,11 @@ ApplicationWindow {
         objectName: "baseDialog"
         backend: win.backend
         onSaved: name => toast.show(name + ": параметры сохранены", false)
+    }
+    InfoDialog {
+        id: infoDialog
+        objectName: "infoDialog"
+        backend: win.backend
     }
     AddInfobaseDialog {
         id: addDialog

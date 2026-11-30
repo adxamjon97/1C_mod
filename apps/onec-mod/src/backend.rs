@@ -1,10 +1,10 @@
 //! `LauncherCore`, the QML-facing object: the infobase list and platforms as JSON, and the
 //! actions the window calls. Everything else lives in onec-core.
 
-use cxx_qt::CxxQtType;
+use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 use onec_core::{
-    Infobase, Look, Mode, Platform, build_command, connect_string, create_file_infobase,
+    FileFacts, Infobase, Look, Mode, Platform, build_command, cache_dir, file_facts, inspect_file_base, connect_string, create_file_infobase,
     find_platforms, look_env, parse_ibases, pick_platform, save_infobase, spawn, window_mode,
     with_window_mode,
 };
@@ -18,6 +18,8 @@ pub mod qobject {
         include!("cxx-qt-lib/qstring.h");
         type QString = cxx_qt_lib::QString;
     }
+
+    impl cxx_qt::Threading for LauncherCore {}
 
     extern "RustQt" {
         #[qobject]
@@ -48,6 +50,17 @@ pub mod qobject {
             params: &QString,
             mode: &QString,
         ) -> QString;
+
+        /// Facts known without logging in, as JSON.
+        #[qinvokable]
+        fn info(self: &LauncherCore, name: &QString) -> QString;
+
+        /// Starts reading the configuration of a file base; the result comes in `inspected`.
+        #[qinvokable]
+        fn inspect(self: Pin<&mut LauncherCore>, name: &QString);
+
+        #[qsignal]
+        fn inspected(self: Pin<&mut LauncherCore>, name: QString, json: QString);
 
         #[qinvokable]
         #[cxx_name = "addInfobase"]
@@ -142,6 +155,46 @@ impl qobject::LauncherCore {
         let json = self.rust().bases_json.clone();
         self.as_mut().bases_json_changed();
         let _ = json;
+    }
+
+    fn info(&self, name: &QString) -> QString {
+        let name = name.to_string();
+        let core = self.rust();
+        let Some(ib) = core.bases.iter().find(|b| b.name == name) else { return QString::from("{}") };
+        let (kind, location) = match (ib.connect.get("File"), ib.connect.get("Srvr"), ib.connect.get("ws")) {
+            (Some(f), _, _) => ("file", f.clone()),
+            (_, Some(_), _) => ("server", target(&ib.connect)),
+            (_, _, Some(w)) => ("web", w.clone()),
+            _ => ("unknown", String::new()),
+        };
+        let facts = if kind == "file" { file_facts(std::path::Path::new(&location)) } else { FileFacts::default() };
+        let info = json!({
+            "kind": kind, "location": location, "exists": facts.exists,
+            "size": facts.size, "modified": facts.modified, "format": facts.format,
+        });
+        QString::from(&info.to_string())
+    }
+
+    fn inspect(self: Pin<&mut Self>, name: &QString) {
+        let name = name.to_string();
+        let core = self.rust();
+        let ib = core.bases.iter().find(|b| b.name == name).cloned();
+        let platform = ib.as_ref().and_then(|ib| pick_platform(&core.platforms, &ib.version)).cloned();
+        let qt = self.qt_thread();
+        std::thread::spawn(move || {
+            let result = match (ib, platform) {
+                (Some(ib), Some(p)) => inspect_file_base(&p, &ib, &cache_dir()),
+                _ => Err("подходящая платформа не установлена".to_string()),
+            };
+            let json = match result {
+                Ok(s) => json!({
+                    "name": s.name, "synonym": s.synonym, "version": s.version, "vendor": s.vendor,
+                    "compatibility": s.compatibility, "counts": s.counts, "extensions": s.extensions,
+                }),
+                Err(e) => json!({ "error": e }),
+            };
+            let _ = qt.queue(move |obj| obj.inspected(QString::from(&name), QString::from(&json.to_string())));
+        });
     }
 
     fn launch(
