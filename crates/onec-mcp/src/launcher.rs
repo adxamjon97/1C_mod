@@ -24,7 +24,10 @@ impl Default for Launcher {
         Self {
             ibases: None,
             roots: onec_core::default_roots(),
-            spawn: Arc::new(|cmd| onec_core::spawn(cmd, &[]).map(|c| c.id())),
+            spawn: Arc::new(|cmd| {
+                let look = onec_core::look_env(onec_core::Look::Dark, true, 100, false, None);
+                onec_core::spawn(cmd, &look).map(|c| c.id())
+            }),
         }
     }
 }
@@ -95,6 +98,10 @@ impl Launcher {
             };
             format!("no installed platform matches {v:?}")
         })?;
+        let mut ib = ib;
+        if mode == Mode::Enterprise {
+            ib.params = onec_core::taxi_kiosk(&ib.params); // never the 8.5 interface
+        }
         let cmd = onec_core::build_command(p, &ib, mode, user)?;
         let pid = (self.spawn)(&cmd)?;
         let mode = if mode == Mode::Designer {

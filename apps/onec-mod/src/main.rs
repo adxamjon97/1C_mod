@@ -5,7 +5,8 @@ mod backend;
 
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};
 use onec_core::{
-    Mode, build_command, default_roots, find_platforms, parse_ibases, pick_platform, spawn,
+    Look, Mode, build_command, default_roots, find_platforms, look_env, parse_ibases,
+    pick_platform, spawn, taxi_kiosk,
 };
 use std::path::PathBuf;
 
@@ -88,8 +89,14 @@ fn run(args: &[String]) {
     } else {
         Mode::Enterprise
     };
-    let cmd = build_command(p, ib, mode, user).unwrap_or_else(|e| fail(&e));
-    spawn(&cmd, &[]).unwrap_or_else(|e| fail(&e));
+    // the launcher's defaults: Taxi in kiosk mode, dark rounded look
+    let mut ib = ib.clone();
+    if mode == Mode::Enterprise {
+        ib.params = taxi_kiosk(&ib.params);
+    }
+    let cmd = build_command(p, &ib, mode, user).unwrap_or_else(|e| fail(&e));
+    let env = look_env(Look::Dark, true, 100, false, None);
+    spawn(&cmd, &env).unwrap_or_else(|e| fail(&e));
 }
 
 /// QML lives next to the sources in development and next to the binary when installed.

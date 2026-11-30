@@ -97,6 +97,30 @@ async fn launches_designer() {
 }
 
 #[tokio::test]
+async fn enterprise_starts_in_taxi_kiosk() {
+    let t = tempfile::tempdir().unwrap();
+    let (s, calls) = env(t.path());
+    s.launch_infobase(Parameters(LaunchArgs {
+        name: "Бухгалтерия".into(),
+        mode: "".into(),
+        user: "".into(),
+    }))
+    .await
+    .unwrap();
+    let calls = calls.lock().unwrap();
+    assert_eq!(
+        calls[0][1..],
+        [
+            "ENTERPRISE",
+            "/F\"/b/buh\"",
+            "/iTaxi",
+            "/MainWindowMode",
+            "Kiosk"
+        ]
+    );
+}
+
+#[tokio::test]
 async fn launch_errors_start_nothing() {
     let t = tempfile::tempdir().unwrap();
     let (s, calls) = env(t.path());
