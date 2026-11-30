@@ -11,7 +11,7 @@ pub use info::{
     ConfigSummary, FileFacts, cache_dir, config_summary, file_facts, ibcmd, inspect_file_base,
 };
 pub use launch::{
-    LOOKS, Look, Mode, WINDOW_MODES, build_command, create_file_infobase, look_env, spawn,
+    LOOKS, Look, Mode, WINDOW_MODES, build_command, create_file_infobase, gl_env, look_env, spawn,
     taxi_kiosk, v8dark, window_mode, with_window_mode,
 };
 pub use platform::{Platform, Version, default_roots, find_platforms, pick_platform};

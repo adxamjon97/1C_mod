@@ -149,6 +149,21 @@ pub fn v8dark() -> Option<PathBuf> {
         .find(|p| p.is_file())
 }
 
+/// glvnd's EGL vendor files on Linux.
+pub const EGL_VENDORS: &str = "/usr/share/glvnd/egl_vendor.d";
+
+/// 1C's webview (HTML fields, the 8.5 form editor) starts EGL; Mesa's driver then loads
+/// LLVM, whose start-up aborts inside 1C with bad_alloc (Mesa with LLVM 23). When NVIDIA's
+/// EGL vendor is installed, 1C is pointed at it. Empty if not installed or already chosen.
+pub fn gl_env(vendors: &Path) -> Vec<(String, String)> {
+    const KEY: &str = "__EGL_VENDOR_LIBRARY_FILENAMES";
+    let nvidia = vendors.join("10_nvidia.json");
+    if !cfg!(unix) || std::env::var_os(KEY).is_some() || !nvidia.is_file() {
+        return Vec::new();
+    }
+    vec![(KEY.to_string(), nvidia.display().to_string())]
+}
+
 /// The environment that gives 1C the launcher's look on Linux: libv8dark preloaded, dark or
 /// 1C's own light colours, corners rounded (`radius` percent of the default) or square,
 /// frames of big fields shown or hidden. Empty = 1C as installed.
@@ -222,8 +237,10 @@ fn command(cmd: &[String]) -> Result<Command> {
 }
 
 /// Starts 1C detached from us: it outlives the launcher and gets its own process group.
+/// Every start gets [`gl_env`], so HTML fields and the form editor do not crash 1C.
 pub fn spawn(cmd: &[String], env: &[(String, String)]) -> Result<Child> {
     let mut c = command(cmd)?;
+    c.envs(gl_env(Path::new(EGL_VENDORS)));
     c.envs(env.iter().map(|(k, v)| (k, v)));
     #[cfg(unix)]
     {
@@ -373,6 +390,17 @@ mod tests {
         assert_eq!(env(Look::Dark, true, 999, false)[1].1, "300");
         assert!(env(Look::Original, false, 100, false).is_empty());
         assert!("neon".parse::<Look>().is_err());
+    }
+
+    #[test]
+    fn nvidia_egl_when_installed() {
+        let tmp = tempfile::tempdir().unwrap();
+        assert!(gl_env(tmp.path()).is_empty(), "no NVIDIA: leave EGL alone");
+        let json = tmp.path().join("10_nvidia.json");
+        std::fs::write(&json, "{}").unwrap();
+        if std::env::var_os("__EGL_VENDOR_LIBRARY_FILENAMES").is_none() {
+            assert_eq!(gl_env(tmp.path())[0].1, json.display().to_string());
+        }
     }
 
     #[cfg(unix)]
