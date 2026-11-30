@@ -1,0 +1,92 @@
+name: Release
+
+# Teg qo'yilganda (v0.1.0) Linux va Windows uchun arxivlar yig'iladi va GitHub Release'ga yuklanadi:
+#   onec-mod-<versiya>-linux-x86_64.tar.gz   onec-mod, qml/, icons/, libv8dark.so
+#   onec-mod-<versiya>-windows-x86_64.zip    onec-mod.exe, qml/, icons/, Qt DLL'lari (windeployqt)
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            platform: linux-x86_64
+          - os: windows-latest
+            platform: windows-x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.*"
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.platform }}
+
+      - name: Versiya
+        id: v
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF#refs/tags/v}"
+          else v="$(grep -m1 '^version' apps/onec-mod/Cargo.toml | cut -d'"' -f2)-dev"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "name=onec-mod-$v-${{ matrix.platform }}" >> "$GITHUB_OUTPUT"
+
+      - name: Build (Linux)
+        if: runner.os == 'Linux'
+        run: cargo build --release -p onec-mod -p onec-v8dark
+
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        run: cargo build --release -p onec-mod
+
+      - name: Paket (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          d="dist/${{ steps.v.outputs.name }}"
+          mkdir -p "$d"
+          cp target/release/onec-mod target/release/libv8dark.so "$d/"
+          cp -r ui/qml ui/icons "$d/"
+          cp README.md README.ru.md LICENSE-MIT LICENSE-APACHE "$d/"
+          tar -C dist -czf "dist/${{ steps.v.outputs.name }}.tar.gz" "${{ steps.v.outputs.name }}"
+
+      - name: Paket (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $d = "dist/${{ steps.v.outputs.name }}"
+          New-Item -ItemType Directory -Force $d | Out-Null
+          Copy-Item target/release/onec-mod.exe $d
+          Copy-Item -Recurse ui/qml, ui/icons $d
+          Copy-Item README.md, README.ru.md, LICENSE-MIT, LICENSE-APACHE $d
+          windeployqt --release --qmldir ui/qml "$d/onec-mod.exe"
+          Compress-Archive -Path $d -DestinationPath "dist/${{ steps.v.outputs.name }}.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.v.outputs.name }}
+          path: dist/*.*z*
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
