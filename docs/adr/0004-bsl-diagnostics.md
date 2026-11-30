@@ -1,6 +1,6 @@
 # ADR 0004: BSL kodini tekshirish (xatolar, kognitiv murakkablik, Sonar uslubidagi muammolar)
 
-Holat: taklif (egasining tasdig'ini kutmoqda). ADR 0002 (MCP) va ADR 0003 (Rust yadro) ga tayanadi. Sana: 2026-11-29.
+Holat: C1 boshlandi (2026-11-30, egasi: "barcha tredlar ishga tushsin"); BSL LS jar'ini yuklash egasining roziligini kutmoqda. ADR 0002 (MCP) va ADR 0003 (Rust yadro) ga tayanadi. Sana: 2026-11-29.
 
 ## Kontekst
 
@@ -85,7 +85,7 @@ Alohida server yo'q: tool'lar bitta `onec-mcp` serverining `crates/onec-mcp/src/
 
 - `check_code(paths? | object?, providers?, min_severity?)` -> ixcham ro'yxat `{file, line, code, kind, severity, message}`, obyekt bo'yicha guruhlangan, uzun bo'lsa sahifalangan. Daemon ishlab tursa bir faylga ~1 s.
 - `get_complexity(path | object, top?)` -> metodlar, kognitiv va siklomatik murakkablik bo'yicha saralangan.
-- `explain_diagnostic(code)` -> qoida tavsifi va BSL LS hujjatiga havola (`https://1c-syntax.github.io/bsl-language-server/diagnostics/<code>`).
+- `explain_diagnostic` tool'i qilinmadi: server ko'rsatmasida (`INSTRUCTIONS`) qoida hujjati havolasi `https://1c-syntax.github.io/bsl-language-server/diagnostics/<code>/` va `// BSLLS:<code>-off` o'chirish izohi bor, alohida chaqiriq kerak emas.
 - ADR 0002 `write_module` / `patch_module` javobiga shu faylning yangi diagnostikasi avtomatik qo'shiladi: AI yozadi va darhol xatosini ko'radi, alohida chaqiriqsiz.
 - `apply` gate: `Error` toifasidagi BSL LS xatolari bo'lsa Designer'ga yuklashdan oldin to'xtaydi (sekin `/LoadConfigFromFiles` ni behuda ishga tushirmaslik uchun), `force=true` bilan o'tkazib yuborsa bo'ladi.
 
