@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/dark.png" width="720" alt="1C mod launcher">
+  <img src="docs/screenshots/launcher/rust-app.png" width="320" alt="1C mod launcher">
 </p>
 
 ## Nima bu
@@ -36,6 +36,15 @@
 | ⚡ | **Bitta buyruq** `ibcmd`, `rac`, `ras`, `ragent` va boshqalar uchun | 🔜 rejada |
 | ✅ | **BSL tekshiruvi**: xatolar, kognitiv murakkablik, code smell | 🔜 rejada |
 | 🪟 | Windows | 🔜 rejada |
+
+## Skrinshotlar
+
+<table>
+<tr><td align="center"><a href="docs/screenshots/launcher/launch-settings-modes.png"><img src="docs/screenshots/launcher/launch-settings-modes.png" width="400" alt="Bazani ishga tushirish parametrlari"></a><br><sub>Bazani ishga tushirish parametrlari</sub></td><td align="center"><a href="docs/screenshots/1c/v8dark-85/04-bsl-module.png"><img src="docs/screenshots/1c/v8dark-85/04-bsl-module.png" width="400" alt="Konfigurator: modul"></a><br><sub>Konfigurator: modul</sub></td></tr>
+<tr><td align="center"><a href="docs/screenshots/1c/v8dark-85/05-form-editor.png"><img src="docs/screenshots/1c/v8dark-85/05-form-editor.png" width="400" alt="Konfigurator: forma muharriri"></a><br><sub>Konfigurator: forma muharriri</sub></td><td align="center"><a href="docs/screenshots/1c/v8dark-85/07-skd.png"><img src="docs/screenshots/1c/v8dark-85/07-skd.png" width="400" alt="Konfigurator: SKD"></a><br><sub>Konfigurator: SKD</sub></td></tr>
+<tr><td align="center"><a href="docs/screenshots/1c/v8dark-85/08-app-home.png"><img src="docs/screenshots/1c/v8dark-85/08-app-home.png" width="400" alt="Klient 8.5: bosh sahifa"></a><br><sub>Klient 8.5: bosh sahifa</sub></td><td align="center"><a href="docs/screenshots/1c/v8dark-85/09-app-list.png"><img src="docs/screenshots/1c/v8dark-85/09-app-list.png" width="400" alt="Klient 8.5: ro'yxat"></a><br><sub>Klient 8.5: ro'yxat</sub></td></tr>
+<tr><td align="center"><a href="docs/screenshots/1c/v8dark-85/10-app-document.png"><img src="docs/screenshots/1c/v8dark-85/10-app-document.png" width="400" alt="Klient 8.5: hujjat"></a><br><sub>Klient 8.5: hujjat</sub></td><td align="center"><a href="docs/screenshots/1c/test85/home.png"><img src="docs/screenshots/1c/test85/home.png" width="400" alt="Klient 8.5: ish stoli"></a><br><sub>Klient 8.5: ish stoli</sub></td></tr>
+</table>
 
 ## Tez boshlash
 

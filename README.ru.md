@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/dark.png" width="720" alt="1C mod launcher">
+  <img src="docs/screenshots/launcher/rust-app.png" width="320" alt="1C mod launcher">
 </p>
 
 ## Что это
@@ -35,6 +35,15 @@
 | ⚡ | **Одна команда** для `ibcmd`, `rac`, `ras`, `ragent` и др. | 🔜 в планах |
 | ✅ | **Проверка BSL**: ошибки, когнитивная сложность, code smells | 🔜 в планах |
 | 🪟 | Windows | 🔜 в планах |
+
+## Скриншоты
+
+<table>
+<tr><td align="center"><a href="docs/screenshots/launcher/launch-settings-modes.png"><img src="docs/screenshots/launcher/launch-settings-modes.png" width="400" alt="Параметры запуска базы"></a><br><sub>Параметры запуска базы</sub></td><td align="center"><a href="docs/screenshots/1c/v8dark-85/04-bsl-module.png"><img src="docs/screenshots/1c/v8dark-85/04-bsl-module.png" width="400" alt="Конфигуратор: модуль"></a><br><sub>Конфигуратор: модуль</sub></td></tr>
+<tr><td align="center"><a href="docs/screenshots/1c/v8dark-85/05-form-editor.png"><img src="docs/screenshots/1c/v8dark-85/05-form-editor.png" width="400" alt="Конфигуратор: редактор форм"></a><br><sub>Конфигуратор: редактор форм</sub></td><td align="center"><a href="docs/screenshots/1c/v8dark-85/07-skd.png"><img src="docs/screenshots/1c/v8dark-85/07-skd.png" width="400" alt="Конфигуратор: СКД"></a><br><sub>Конфигуратор: СКД</sub></td></tr>
+<tr><td align="center"><a href="docs/screenshots/1c/v8dark-85/08-app-home.png"><img src="docs/screenshots/1c/v8dark-85/08-app-home.png" width="400" alt="Клиент 8.5: начальная страница"></a><br><sub>Клиент 8.5: начальная страница</sub></td><td align="center"><a href="docs/screenshots/1c/v8dark-85/09-app-list.png"><img src="docs/screenshots/1c/v8dark-85/09-app-list.png" width="400" alt="Клиент 8.5: список"></a><br><sub>Клиент 8.5: список</sub></td></tr>
+<tr><td align="center"><a href="docs/screenshots/1c/v8dark-85/10-app-document.png"><img src="docs/screenshots/1c/v8dark-85/10-app-document.png" width="400" alt="Клиент 8.5: документ"></a><br><sub>Клиент 8.5: документ</sub></td><td align="center"><a href="docs/screenshots/1c/test85/home.png"><img src="docs/screenshots/1c/test85/home.png" width="400" alt="Клиент 8.5: рабочий стол"></a><br><sub>Клиент 8.5: рабочий стол</sub></td></tr>
+</table>
 
 ## Быстрый старт
 
