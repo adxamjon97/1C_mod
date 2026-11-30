@@ -716,8 +716,17 @@ dependencies = [
  "cxx-qt-lib",
  "onec-core",
  "onec-mcp",
+ "onec-runner",
  "serde_json",
  "tokio",
+]
+
+[[package]]
+name = "onec-runner"
+version = "0.1.0"
+dependencies = [
+ "onec-core",
+ "tempfile",
 ]
 
 [[package]]

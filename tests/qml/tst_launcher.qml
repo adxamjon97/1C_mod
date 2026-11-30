@@ -51,6 +51,16 @@ TestCase {
                     vendor: "", compatibility: "Version8_3_25", counts: { Catalog: 4, Document: 6 },
                     extensions: [] }))
             }
+            signal convertStep(string text)
+            signal convertDone(string path, string error)
+            property var converted: [] // [src, dst]
+            function convertTarget(src) { return src.replace(/\.(cf|cfe|epf|erf)$/, "") }
+            function convert(src, dst) {
+                converted = converted.concat([[src, dst]])
+                convertStep("ibcmd 8.5.1.1150: файл → XML")
+                convertStep("1C:EDT: импорт XML в проект")
+                convertDone(dst, "")
+            }
             function addInfobase(name, folder, server, ref, group, version, create) {
                 if (!name.trim()) return "Укажите имя базы"
                 if (!folder.trim() && !(server.trim() && ref.trim()))
@@ -385,5 +395,20 @@ TestCase {
         verify(!win.prefs.taxi1c)
         win.run("Демо БСП", false)
         compare(backend.launched[1][4], false)
+    }
+
+    function test_convert_page_by_typing_a_file() {
+        click(named("navConvert"))
+        const page = named("convertPage")
+        verify(page.visible)
+        click(named("src", page.contentItem))
+        type("/tmp/q.epf")
+        key(Qt.Key_Return)
+        compare(named("dst", page.contentItem).text, "/tmp/q")
+        click(item({ text: "Конвертировать" }))
+        compare(backend.converted[0], ["/tmp/q.epf", "/tmp/q"])
+        compare(page.steps.length, 2)
+        compare(named("error", page.contentItem).text, "")
+        tryVerify(() => named("toast").message.indexOf("Готово: /tmp/q") >= 0)
     }
 }

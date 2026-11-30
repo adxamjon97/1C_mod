@@ -10,6 +10,7 @@ include = ["src/**", "build.rs", "Cargo.toml"]
 [dependencies]
 onec-core = { path = "../../crates/onec-core" }
 onec-mcp = { path = "../../crates/onec-mcp" }
+onec-runner = { path = "../../crates/onec-runner" }
 tokio = { version = "1", features = ["rt-multi-thread"] }
 cxx = "1"
 cxx-qt = "0.10"

@@ -96,6 +96,7 @@ ApplicationWindow {
                     spacing: 2
                     NavItem { objectName: "navHome"; text: "Главная"; iconName: "sparkles"; current: pages.currentIndex === homePage.StackLayout.index; onClicked: win.goHome() }
                     NavItem { objectName: "navAdd"; text: "Добавить базу"; iconName: "plus"; current: pages.currentIndex === addPage.StackLayout.index; onClicked: addPage.openFresh() }
+                    NavItem { objectName: "navConvert"; text: "Конвертация"; iconName: "arrow-left-right"; current: pages.currentIndex === convertPage.StackLayout.index; onClicked: convertPage.openFresh() }
                     NavItem { objectName: "navSettings"; text: "Настройки"; iconName: "settings"; current: pages.currentIndex === settingsPage.StackLayout.index; onClicked: settingsPage.open() }
                 }
                 InfobaseList {
@@ -158,6 +159,14 @@ ApplicationWindow {
                     onOpenRequested: win.showPage(addPage)
                     onCloseRequested: win.goHome()
                     onAdded: name => toast.show(name + ": база добавлена", false)
+                }
+                ConvertPage {
+                    id: convertPage
+                    objectName: "convertPage"
+                    backend: win.backend
+                    onOpenRequested: win.showPage(convertPage)
+                    onCloseRequested: win.goHome()
+                    onConverted: path => toast.show("Готово: " + path, false)
                 }
             }
         }

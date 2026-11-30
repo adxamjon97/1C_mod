@@ -9,6 +9,7 @@ use onec_core::{
     parse_ibases, pick_platform, save_infobase, spawn, taxi_kiosk, v8dark, window_mode,
     with_window_mode,
 };
+use onec_runner::{Job, convert};
 use serde_json::json;
 use std::path::PathBuf;
 use std::pin::Pin;
@@ -64,6 +65,24 @@ pub mod qobject {
 
         #[qsignal]
         fn inspected(self: Pin<&mut LauncherCore>, name: QString, json: QString);
+
+        /// Where converting `src` puts its result by default: `x.epf` <-> folder `x`.
+        #[qinvokable]
+        #[cxx_name = "convertTarget"]
+        fn convert_target(self: &LauncherCore, src: &QString) -> QString;
+
+        /// Starts converting a 1C file to a 1C:EDT project or back; steps come in
+        /// `convertStep`, the end in `convertDone` (error "" on success).
+        #[qinvokable]
+        fn convert(self: Pin<&mut LauncherCore>, src: &QString, dst: &QString);
+
+        #[qsignal]
+        #[cxx_name = "convertStep"]
+        fn convert_step(self: Pin<&mut LauncherCore>, text: QString);
+
+        #[qsignal]
+        #[cxx_name = "convertDone"]
+        fn convert_done(self: Pin<&mut LauncherCore>, path: QString, error: QString);
 
         #[qinvokable]
         #[cxx_name = "addInfobase"]
@@ -233,6 +252,35 @@ impl qobject::LauncherCore {
             let _ = qt.queue(move |obj| {
                 obj.inspected(QString::from(&name), QString::from(&json.to_string()))
             });
+        });
+    }
+
+    fn convert_target(&self, src: &QString) -> QString {
+        let src = PathBuf::from(src.to_string());
+        Job::from_paths(&src, None).map_or_else(
+            |_| QString::default(),
+            |job| QString::from(&job.output().display().to_string()),
+        )
+    }
+
+    fn convert(self: Pin<&mut Self>, src: &QString, dst: &QString) {
+        let (src, dst) = (
+            PathBuf::from(src.to_string()),
+            PathBuf::from(dst.to_string()),
+        );
+        let qt = self.qt_thread();
+        std::thread::spawn(move || {
+            let step = |text: &str| {
+                let text = QString::from(text);
+                let _ = qt.queue(move |obj| obj.convert_step(text));
+            };
+            let result = Job::from_paths(&src, Some(&dst)).and_then(|job| convert(&job, step));
+            let (path, error) = match result {
+                Ok(p) => (p.display().to_string(), String::new()),
+                Err(e) => (String::new(), e),
+            };
+            let _ =
+                qt.queue(move |obj| obj.convert_done(QString::from(&path), QString::from(&error)));
         });
     }
 

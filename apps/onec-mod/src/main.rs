@@ -10,7 +10,7 @@ use onec_core::{
 };
 use std::path::PathBuf;
 
-const USAGE: &str = "onec-mod [--ibases FILE] [list | run NAME [--designer] [--user U] | mcp]\nWithout a command it opens the window; `mcp` serves MCP over stdio.";
+const USAGE: &str = "onec-mod [--ibases FILE] [list | run NAME [--designer] [--user U] | convert SRC [DST] | mcp]\nWithout a command it opens the window; `mcp` serves MCP over stdio;\n`convert` turns a cf/cfe/epf/erf file into a 1C:EDT project folder or back.";
 
 fn main() {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
@@ -24,6 +24,7 @@ fn main() {
         None => std::process::exit(window()),
         Some("list") => list(),
         Some("run") => run(&args[1..]),
+        Some("convert") => convert(&args[1..]),
         Some("mcp") => mcp(),
         Some(_) => fail(USAGE),
     }
@@ -32,6 +33,15 @@ fn main() {
 fn fail(msg: &str) -> ! {
     eprintln!("{msg}");
     std::process::exit(2)
+}
+
+/// `convert x.epf [dir]` -> EDT project, `convert dir [x.epf]` -> binary; steps go to stderr.
+fn convert(args: &[String]) {
+    let src = PathBuf::from(args.first().unwrap_or_else(|| fail(USAGE)));
+    let dst = args.get(1).map(PathBuf::from);
+    let job = onec_runner::Job::from_paths(&src, dst.as_deref()).unwrap_or_else(|e| fail(&e));
+    let out = onec_runner::convert(&job, |step| eprintln!("> {step}")).unwrap_or_else(|e| fail(&e));
+    println!("{}", out.display());
 }
 
 /// MCP over stdio for AI agents (tools live in onec-mcp). stdout belongs to the protocol.
