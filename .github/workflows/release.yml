@@ -80,7 +80,7 @@ jobs:
           $v = "${{ steps.v.outputs.version }}"
           if ($v) { ./scripts/release.ps1 -Version $v -NoSource } else { ./scripts/release.ps1 -NoSource }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: onec-mod-${{ matrix.platform }}
           path: releases/*/1C_mod*
