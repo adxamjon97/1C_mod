@@ -99,7 +99,7 @@ jobs:
           merge-multiple: true
       - name: SHA256SUMS
         run: cd dist && sha256sum -- 1C_mod* > SHA256SUMS && cat SHA256SUMS
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: dist/*
           generate_release_notes: true
