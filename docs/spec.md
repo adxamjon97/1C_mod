@@ -1,64 +1,64 @@
-# 1c_mod: talablar (PRD, qoralama)
+# 1c_mod: требования (PRD, черновик)
 
-Holat: 04 Qurish. Egasining qarorlari (2026-11-29): UI QML (PySide6 + Qt Quick), versiyalar 8.3 va 8.5 (8.2 yo'q), avval Linux, keyin Windows.
+Статус: 04 Сборка. Решения владельца (29.11.2026): UI на QML (PySide6 + Qt Quick), версии 8.3 и 8.5 (8.2 нет), сначала Linux, потом Windows.
 
-## Muammo
+## Проблема
 
-1C:Enterprise bilan ishlaydigan dasturchi va foydalanuvchi uchun standart oyna eskirgan: tungi rejim yo'q, Konfigurator kod muharriri kuchsiz, bazalar ro'yxati (1CEStart) noqulay, bir nechta platforma versiyasi (8.3.x, 8.5.x) bilan ishlash qo'lda.
+Для разработчика и пользователя 1С:Предприятие стандартное окно устарело: нет тёмного режима, редактор кода в Конфигураторе слабый, список баз (1CEStart) неудобен, работа с несколькими версиями платформы (8.3.x, 8.5.x) — вручную.
 
-## Maqsad
+## Цель
 
-Bitta zamonaviy, ixcham, sozlanadigan launcher: bazalarni ochadi, kerakli platforma versiyasini o'zi tanlaydi, 1C'ga tungi mavzu beradi va kodni VS Code'dagi kabi zamonaviy muharrirda yozish imkonini beradi.
+Один современный, компактный, настраиваемый лаунчер: открывает базы, сам выбирает нужную версию платформы, даёт 1С тёмную тему и позволяет писать код в современном редакторе, как в VS Code.
 
-## Nima texnik jihatdan mumkin (tadqiqot natijasi)
+## Что технически возможно (итог исследования)
 
-| Istak | Imkoniyat | Qanday |
+| Желание | Возможность | Как |
 |-------|-----------|--------|
-| 1C oynasini to'liq qayta chizish | **Yo'q** | Platforma UI'si yopiq, tashqaridan reskin qilib bo'lmaydi (overlay mo'rt va sekin) |
-| Foydalanuvchi rejimida tungi mavzu | **Ha, cheklov bilan** | Konfiguratsiya kengaytmasi (.cfe) ichidagi Stil, "Taxi" interfeysi, boshqariladigan formalar; ko'p tayyor yechimlar 8.3.27+ talab qiladi. Launcher .cfe ni bazaga o'rnatadi/yoqadi |
-| Konfiguratorda tungi rejim | **Qisman** | Konfigurator sozlamalarida rang sxemasi (reestr/fayl orqali); to'liq emas |
-| VS Code kabi IDE | **Ha** | VS Code + "Language 1C (BSL)" kengaytmasi + BSL Language Server. Launcher: konfiguratsiyani fayllarga yuklaydi (`/DumpConfigToFiles` yoki `ibcmd`), workspace ochadi, keyin qaytarib yuklaydi (`/LoadConfigFromFiles`, `/UpdateDBCfg`) |
-| Versiyalar bo'yicha modul | **Ha** | Har versiya uchun imkoniyatlar: `ibcmd` 8.3.14+, mavzu kengaytmalari 8.3.27+; 8.5 da hammasi bor |
-| Bazalar ro'yxati, ishga tushirish | **Ha** | Linux: `~/.1C/1cestart/ibases.v8i`, `/opt/1cv8/x86_64/<ver>/1cv8`; Windows: `%APPDATA%\1C\1CEStart\ibases.v8i`, `C:\Program Files\1cv8\<ver>\bin\1cv8.exe`. Buyruq: `1cv8 ENTERPRISE/DESIGNER /F".." /S".."` |
+| Полностью перерисовать окно 1С | **Нет** | UI платформы закрыт, снаружи перекрасить нельзя (оверлей хрупкий и медленный) |
+| Тёмная тема в режиме пользователя | **Да, с ограничениями** | Стиль внутри расширения конфигурации (.cfe), интерфейс «Такси», управляемые формы; многие готовые решения требуют 8.3.27+. Лаунчер устанавливает/включает .cfe в базе |
+| Тёмный режим в Конфигураторе | **Частично** | Цветовая схема в настройках Конфигуратора (через реестр/файл); не полностью |
+| IDE как VS Code | **Да** | VS Code + расширение «Language 1C (BSL)» + BSL Language Server. Лаунчер выгружает конфигурацию в файлы (`/DumpConfigToFiles` или `ibcmd`), открывает workspace, потом загружает обратно (`/LoadConfigFromFiles`, `/UpdateDBCfg`) |
+| Модули по версиям | **Да** | Возможности для каждой версии: `ibcmd` 8.3.14+, расширения темы 8.3.27+; в 8.5 есть всё |
+| Список баз, запуск | **Да** | Linux: `~/.1C/1cestart/ibases.v8i`, `/opt/1cv8/x86_64/<ver>/1cv8`; Windows: `%APPDATA%\1C\1CEStart\ibases.v8i`, `C:\Program Files\1cv8\<ver>\bin\1cv8.exe`. Команда: `1cv8 ENTERPRISE/DESIGNER /F".." /S".."` |
 
-Xulosa: biz 1C'ning o'zini emas, uning atrofini zamonaviy qilamiz (launcher + mavzu kengaytmasi + tashqi IDE).
+Вывод: мы делаем современным не саму 1С, а всё вокруг неё (лаунчер + расширение темы + внешняя IDE).
 
 ## MVP (v0.1)
 
-1. Bazalar ro'yxati ibases.v8i'dan (papkalar, qidiruv).
-2. O'rnatilgan platformalarni topish va bazaga mos versiyani tanlash.
-3. Bir bosishda Enterprise yoki Konfiguratorni ochish.
-4. Launcher'ning o'zi tungi/yorug' mavzuda, ixcham oyna.
-5. "VS Code'da ochish": konfiguratsiyani fayllarga yuklab, BSL LS sozlangan workspace'ni ochish.
+1. Список баз из ibases.v8i (папки, поиск).
+2. Поиск установленных платформ и выбор подходящей версии для базы.
+3. Открыть Предприятие или Конфигуратор в один клик.
+4. Сам лаунчер в тёмной/светлой теме, компактное окно.
+5. «Открыть в VS Code»: выгрузить конфигурацию в файлы и открыть workspace с настроенным BSL LS.
 
-Keyingi bosqich: tungi mavzu .cfe ni o'rnatish, qaytarib yuklash (Load + UpdateDBCfg), plaginlar/versiya modullari, sozlanadigan panel.
+Следующий этап: установка .cfe тёмной темы, загрузка обратно (Load + UpdateDBCfg), плагины/модули версий, настраиваемая панель.
 
-## Qabul mezonlari (MVP)
+## Критерии приёмки (MVP)
 
-- [x] ibases.v8i (BOM bilan, File/Srvr/ws ulanishlar) to'g'ri o'qiladi (test bor)
-- [x] Linux `/opt/1cv8/x86_64/<ver>` va Windows `C:\Program Files\1cv8\<ver>` dagi platformalar topiladi, versiya maskasi bo'yicha eng yangisi tanlanadi (test bor)
-- [x] Buyruq qatori qurilganda qo'shtirnoq orqali qo'shimcha kalit kiritib bo'lmaydi (test bor)
-- [x] Linux'da haqiqiy ibases.v8i o'qiladi, 8.5.1 / 8.5.4 platformalari topiladi; `/F"..."` bilan Designer haqiqiy bazani ochdi (1C "Пользователь ИБ не идентифицирован" dedi, ya'ni baza topildi va yo'l to'g'ri uzatildi)
-- [x] UI (QML): bazalar papkalar bo'yicha, qidiruv (Ctrl+F, Enter = birinchisini ochish), tungi/yorug' mavzu, rang tanlash, ixcham rejim, sozlamalar saqlanadi; skrinshotlar `docs/screenshots/`
-- [x] Mos platforma yo'q bo'lsa tugmalar o'chiq va "8.3 o'rnatilmagan" deb ko'rsatiladi
-- [x] Glass dizayn: ramkasiz shaffof oyna (o'z sarlavha paneli, sudrab ko'chirish, o'lchamini o'zgartirish), xira rangli fon, shisha kartochkalar, sozlamalar oynasi (tema, ixcham, shaffoflik, rang). Interfeys tili rus tili
-- [x] MCP server: AI bazalarni ko'radi va ishga tushiradi (`list_infobases`, `list_platforms`, `launch_infobase`); haqiqiy stdio mijoz bilan sinaldi
-- [x] Linux/HiDPI'da chap burchaklar to'g'ri yumaloq (blur padding mask'ni cho'zayotgan edi), fon radial nurlar bilan
-- [x] Liquid glass tugmalar, sozlamalarda o'chiriladi (default yoqiq)
-- [x] Har bir baza uchun ishga tushirish parametrlari: versiya, tonkiy/tolstiy klient, qo'shimcha kalitlar (ibases.v8i ga, .bak bilan)
-- [x] Baza qo'shish: fayl yoki server, yangi bo'sh baza yaratish (CREATEINFOBASE)
-- [ ] Haqiqiy bazani UI'dan ishga tushirish (qo'lda, ekranda)
-- [ ] Login/parol so'rash (bazada foydalanuvchilar bo'lsa)
-- [ ] "VS Code'da ochish" (DumpConfigToFiles / ibcmd + workspace)
-- [ ] Windows'da (UZSOKWM01) sinov
+- [x] ibases.v8i (с BOM, подключения File/Srvr/ws) читается правильно (есть тест)
+- [x] Находятся платформы в Linux `/opt/1cv8/x86_64/<ver>` и Windows `C:\Program Files\1cv8\<ver>`, по маске версии выбирается самая новая (есть тест)
+- [x] При сборке командной строки нельзя внедрить дополнительный ключ через кавычку (есть тест)
+- [x] В Linux читается реальный ibases.v8i, находятся платформы 8.5.1 / 8.5.4; Designer с `/F"..."` открыл реальную базу (1С ответила «Пользователь ИБ не идентифицирован», то есть база найдена и путь передан верно)
+- [x] UI (QML): базы по папкам, поиск (Ctrl+F, Enter открывает первую), тёмная/светлая тема, выбор цвета, компактный режим, настройки сохраняются; скриншоты в `docs/screenshots/`
+- [x] Если подходящей платформы нет, кнопки неактивны и показано «8.3 не установлена»
+- [x] Дизайн glass: прозрачное окно без рамки (свой заголовок, перетаскивание, изменение размера), размытый цветной фон, стеклянные карточки, окно настроек (тема, компактность, прозрачность, цвет). Язык интерфейса — русский
+- [x] MCP-сервер: ИИ видит и запускает базы (`list_infobases`, `list_platforms`, `launch_infobase`); проверено с реальным stdio-клиентом
+- [x] В Linux/HiDPI левые углы правильно скруглены (blur padding растягивал маску), фон с радиальными лучами
+- [x] Кнопки liquid glass, отключаются в настройках (по умолчанию включены)
+- [x] Параметры запуска для каждой базы: версия, тонкий/толстый клиент, дополнительные ключи (в ibases.v8i, с .bak)
+- [x] Добавление базы: файловая или серверная, создание новой пустой базы (CREATEINFOBASE)
+- [ ] Запуск реальной базы из UI (вручную, на экране)
+- [ ] Запрос логина/пароля (если в базе есть пользователи)
+- [ ] «Открыть в VS Code» (DumpConfigToFiles / ibcmd + workspace)
+- [ ] Проверка в Windows (UZSOKWM01)
 
-## Qamrovdan tashqari
+## Вне рамок
 
-1C platformasining ichki UI'sini o'zgartirish, o'z kod muharririmizni yozish (VS Code + BSL LS bor), parollarni saqlash (v0.1 da yo'q).
+Изменение внутреннего UI платформы 1С, собственный редактор кода (есть VS Code + BSL LS), хранение паролей (в v0.1 нет).
 
-## Qarorlar
+## Решения
 
-1. UI: QML (Qt Quick, Material uslubi), backend Rust (cxx-qt); 2026-11-30 dan Python yo'q.
-2. Versiyalar: 8.3 va 8.5. 8.2 qo'llab-quvvatlanmaydi.
-3. OS: avval Linux, keyin Windows.
-4. Interfeys tili: rus tili; uslub: glass (shaffof, xira fon), zamonaviy.
+1. UI: QML (Qt Quick, стиль Material), backend на Rust (cxx-qt); с 30.11.2026 Python нет.
+2. Версии: 8.3 и 8.5. 8.2 не поддерживается.
+3. ОС: сначала Linux, потом Windows.
+4. Язык интерфейса: русский; стиль: glass (прозрачный, размытый фон), современный.

@@ -20,7 +20,7 @@ make_repo() {
     cp "$SRC/scripts/release.sh" "$proj/scripts/"
     cp "$SRC/apps/onec-mod/Cargo.toml" "$proj/apps/onec-mod/"
     cp -r "$SRC/ui/qml" "$SRC/ui/icons" "$proj/ui/"
-    cp "$SRC"/README.md "$SRC"/README.ru.md "$SRC"/LICENSE-MIT "$SRC"/LICENSE-APACHE "$proj/"
+    cp "$SRC"/README.md "$SRC"/LICENSE-MIT "$SRC"/LICENSE-APACHE "$proj/"
     printf '/target\n/releases\n.env\n' > "$proj/.gitignore"
     git -C "$repo" init -q
     git -C "$repo" -c user.email=t@t -c user.name=t add -A

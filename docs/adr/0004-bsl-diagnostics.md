@@ -1,62 +1,62 @@
-# ADR 0004: BSL kodini tekshirish (xatolar, kognitiv murakkablik, Sonar uslubidagi muammolar)
+# ADR 0004: проверка кода BSL (ошибки, когнитивная сложность, замечания в стиле Sonar)
 
-Holat: C1 boshlandi (2026-11-30, egasi: "barcha tredlar ishga tushsin"); BSL LS jar'ini yuklash egasining roziligini kutmoqda. ADR 0002 (MCP) va ADR 0003 (Rust yadro) ga tayanadi. Sana: 2026-11-29.
+Статус: начат C1 (30.11.2026, владелец: «пусть запустятся все треды»); загрузка jar BSL LS ждёт согласия владельца. Опирается на ADR 0002 (MCP) и ADR 0003 (ядро на Rust). Дата: 29.11.2026.
 
-## Kontekst
+## Контекст
 
-Egasi 1C mod'da BSL kodini tekshirishni xohlaydi: sintaksis va semantik xatolar, kognitiv murakkablik, SonarQube uslubidagi muammolar (bug, zaiflik, code smell). Natija launcher'da ko'rinsin va AI'ga 1C MCP orqali berilsin. ADR 0001 bo'yicha o'z muharririmiz yo'q: kod VS Code (yoki EDT) da tahrir qilinadi, launcher va MCP faqat tekshiradi va natijani ko'rsatadi.
+Владелец хочет проверку кода BSL в 1C mod: синтаксические и семантические ошибки, когнитивная сложность, замечания в стиле SonarQube (bug, уязвимость, code smell). Результат должен быть виден в лаунчере и отдаваться ИИ через MCP 1С. По ADR 0001 своего редактора нет: код правится в VS Code (или EDT), лаунчер и MCP только проверяют и показывают результат.
 
-Mashinada bor: Java 21, 1C:EDT 2026.2.2 (`/opt/1C/1CE/components/1c-edt-2026.2.2+21-x86_64/1cedtcli`, `validate` buyrug'i bor), VS Code. BSL Language Server o'rnatilmagan.
+На машине есть: Java 21, 1C:EDT 2026.2.2 (`/opt/1C/1CE/components/1c-edt-2026.2.2+21-x86_64/1cedtcli`, есть команда `validate`), VS Code. BSL Language Server не установлен.
 
-## EDT qanday qiladi (faqat g'oya, kod ko'chirilmaydi: EDT yopiq)
+## Как это делает EDT (только идея, код не копируется: EDT закрыта)
 
-1. **Qatlamlar.** Lekser/parser (Xtext grammatika) -> sintaksis xatolari; bog'lash va tip chiqarish (platforma konteksti, metadata) -> noma'lum metod/o'zgaruvchi, noto'g'ri tip; tekshiruvlar freymvorki (har tekshiruvning `id`, jiddiylik darajasi, turi) -> standartlar (ochiq qismi `1C-Company/v8-code-style`, EPL-2.0).
-2. **Ranglash** ikki bosqichli: leksik (kalit so'z, satr, izoh) darhol, semantik (lokal o'zgaruvchi, eksport metod, noma'lum identifikator) tahlildan keyin.
-3. **Fonda va bosqichma-bosqich:** faqat o'zgargan modul va unga bog'liqlar qayta tekshiriladi; natija "Ошибки конфигурации" ko'rinishida metadata obyekti bo'yicha guruhlanadi.
-4. **Sozlash loyiha faylida**, o'chirish kod izohida (`//@skip-check <id>`).
+1. **Слои.** Лексер/парсер (грамматика Xtext) -> синтаксические ошибки; связывание и вывод типов (контекст платформы, метаданные) -> неизвестный метод/переменная, неверный тип; фреймворк проверок (у каждой проверки `id`, уровень серьёзности, тип) -> стандарты (открытая часть `1C-Company/v8-code-style`, EPL-2.0).
+2. **Подсветка** в два этапа: лексическая (ключевые слова, строки, комментарии) сразу, семантическая (локальная переменная, экспортный метод, неизвестный идентификатор) после анализа.
+3. **В фоне и инкрементально:** перепроверяется только изменённый модуль и зависящие от него; результат группируется по объектам метаданных в виде «Ошибки конфигурации».
+4. **Настройка в файле проекта**, отключение комментарием в коде (`//@skip-check <id>`).
 5. **CLI:** `1cedtcli -data <ws> -command validate --project-list <dir> --file out.tsv`.
 
-Bizda xuddi shu qatlamlar bo'ladi, lekin dvijok ochiq: BSL Language Server.
+У нас будут те же слои, но движок открытый: BSL Language Server.
 
-## Qaror
+## Решение
 
-### Dvijoklar (provider'lar)
+### Движки (провайдеры)
 
-| Provider | Nima beradi | Tezlik | Qachon |
+| Провайдер | Что даёт | Скорость | Когда |
 |----------|-------------|--------|--------|
-| `bsl-ls` (asosiy) | ~200 diagnostika: sintaksis xatolari, bug, zaiflik, security hotspot, code smell; `CognitiveComplexity`, `CyclomaticComplexity`; fayl metrikalari | tez, bazasiz | doim |
-| `platform` | `DESIGNER /CheckModules` (ADR 0002 F2): platforma kompilyatsiya xatolari, eng ishonchli | sekin, ishchi nusxa kerak | `apply` dan keyin |
-| `edt` (ixtiyoriy) | `1cedtcli validate` -> TSV: tip chiqarish va metadata bog'lanishiga asoslangan tekshiruvlar | juda sekin (JVM + import) | qo'lda yoki tunda |
+| `bsl-ls` (основной) | ~200 диагностик: синтаксические ошибки, bug, уязвимости, security hotspot, code smell; `CognitiveComplexity`, `CyclomaticComplexity`; метрики файлов | быстро, без базы | всегда |
+| `platform` | `DESIGNER /CheckModules` (ADR 0002 F2): ошибки компиляции платформы, самый надёжный | медленно, нужна рабочая копия | после `apply` |
+| `edt` (необязательный) | `1cedtcli validate` -> TSV: проверки на основе вывода типов и связей метаданных | очень медленно (JVM + импорт) | вручную или ночью |
 
-[BSL Language Server](https://github.com/1c-syntax/bsl-language-server) (LGPL-3.0, oxirgi `v1.0.7`) alohida jarayon sifatida ishga tushiriladi, unga bog'lanmaymiz (link yo'q), shuning uchun LGPL bizning kodga ta'sir qilmaydi. U Designer XML dump'ini ham, EDT loyihasini ham tushunadi, ya'ni ADR 0002 ishchi papkasi to'g'ridan-to'g'ri ishlaydi.
+[BSL Language Server](https://github.com/1c-syntax/bsl-language-server) (LGPL-3.0, последний `v1.0.7`) запускается отдельным процессом, мы с ним не линкуемся, поэтому LGPL не влияет на наш код. Он понимает и XML-выгрузку Designer, и проект EDT, то есть рабочая папка ADR 0002 работает напрямую.
 
-**Sonar uslubi SonarQube serversiz:** BSL LS har diagnostikaga Sonar bilan bir xil `type` (ERROR, CODE_SMELL, VULNERABILITY, SECURITY_HOTSPOT) va `severity` (BLOCKER..INFO) beradi, `sonar-bsl-plugin-community` (v1.20.0) ham aynan shu metadata'ni oladi. Shuning uchun launcher va MCP Sonar toifalarini o'zi ko'rsatadi. Egasida SonarQube bo'lsa, `--reporter generic` (yoki `sarif`) fayli Sonar'ga import qilinadi; plagin bizda kod sifatida kerak emas.
+**Стиль Sonar без сервера SonarQube:** BSL LS даёт каждой диагностике те же `type` (ERROR, CODE_SMELL, VULNERABILITY, SECURITY_HOTSPOT) и `severity` (BLOCKER..INFO), что и Sonar; `sonar-bsl-plugin-community` (v1.20.0) берёт ровно эти метаданные. Поэтому лаунчер и MCP показывают категории Sonar сами. Если у владельца есть SonarQube, файл `--reporter generic` (или `sarif`) импортируется в Sonar; плагин как код нам не нужен.
 
-**Sozlamalar:** o'z formatimizni o'ylab topmaymiz. Ishchi papkadagi `.bsl-language-server.json` (BSL LS'ning o'z fayli; VS Code kengaytmasi ham shuni o'qiydi, shuning uchun qoidalar ikkala joyda bir xil). O'chirish izohlari ham BSL LS'niki: `// BSLLS:CognitiveComplexity-off`. Bizda faqat: qaysi provider'lar yoqilgan va BSL LS versiyasi.
+**Настройки:** свой формат не придумываем. `.bsl-language-server.json` в рабочей папке (собственный файл BSL LS; расширение VS Code читает его же, поэтому правила в обоих местах одинаковые). Комментарии отключения тоже от BSL LS: `// BSLLS:CognitiveComplexity-off`. У нас только: какие провайдеры включены и версия BSL LS.
 
-**Yetkazish:** birinchi ishlatilganda `bsl-language-server_nix.zip` / `_win.zip` (ichida o'z JRE'si bor, tizim Java'si kerak emas) `~/.cache/onec-mod/tools/bsl-ls/<versiya>/` ga yuklanadi, versiya va sha256 kodda qotirilgan. Launcher buni bir marta so'raydi ("BSL LS yuklansinmi? ~N MB").
+**Доставка:** при первом использовании `bsl-language-server_nix.zip` / `_win.zip` (со своим JRE внутри, системная Java не нужна) загружается в `~/.cache/onec-mod/tools/bsl-ls/<версия>/`, версия и sha256 зашиты в коде. Лаунчер спрашивает один раз («Загрузить BSL LS? ~N МБ»).
 
 ### Crate: `crates/onec-check`
 
 ```
 onec-check/
-  model.rs      # Issue, MethodMetric, Report: provider'lardan mustaqil
+  model.rs      # Issue, MethodMetric, Report: не зависят от провайдеров
   bslls/
-    batch.rs    # `analyze -s <src> -r json -o <out>` -> Report (birinchi to'liq skan, CI, CLI)
-    daemon.rs   # LSP (stdio) jarayoni: didOpen/didChange -> publishDiagnostics, codeLens -> metod murakkabligi
-  edt.rs        # 1cedtcli validate TSV -> Issue (onec-runner Tool::EdtCli orqali)
-  platform.rs   # /CheckModules /Out logi -> Issue (ADR 0002 designer qismidan)
-  cache.rs      # fayl hash -> Issue'lar; faqat o'zgargan fayllar qayta tekshiriladi
+    batch.rs    # `analyze -s <src> -r json -o <out>` -> Report (первый полный скан, CI, CLI)
+    daemon.rs   # процесс LSP (stdio): didOpen/didChange -> publishDiagnostics, codeLens -> сложность метода
+  edt.rs        # TSV из 1cedtcli validate -> Issue (через onec-runner Tool::EdtCli)
+  platform.rs   # лог /CheckModules /Out -> Issue (из части designer ADR 0002)
+  cache.rs      # hash файла -> Issue; перепроверяются только изменённые файлы
 ```
 
 ```rust
-pub enum Kind { Error, Bug, Vulnerability, Hotspot, CodeSmell }      // Sonar toifalari
+pub enum Kind { Error, Bug, Vulnerability, Hotspot, CodeSmell }      // категории Sonar
 pub enum Severity { Blocker, Critical, Major, Minor, Info }
 pub enum Source { BslLs, Platform, Edt }
 pub struct Issue {
     pub file: PathBuf,
-    pub mdo_ref: Option<String>,   // "Документ.Заказ.МодульОбъекта": obyekt bo'yicha guruhlash uchun
-    pub range: Range,              // satr/ustun, 1 dan
+    pub mdo_ref: Option<String>,   // "Документ.Заказ.МодульОбъекта": для группировки по объекту
+    pub range: Range,              // строка/столбец, с 1
     pub code: String,              // "CognitiveComplexity", "UsingServiceTag", ...
     pub message: String,
     pub kind: Kind, pub severity: Severity, pub source: Source,
@@ -67,54 +67,54 @@ pub struct Report { pub issues: Vec<Issue>, pub methods: Vec<MethodMetric>, pub 
 pub trait Provider { fn check(&self, ws: &Workspace, files: Option<&[PathBuf]>) -> Result<Report>; }
 ```
 
-Provider'lar reestri va BSL LS `type/severity` -> `Kind/Severity` xaritasi deklarativ jadval (`macro_rules!`), qo'lda `match` zanjiri yo'q. BSL LS ham, EDT ham `onec-runner` orqali ishga tushadi (`Tool::BslLs` qo'shiladi; `Tool::EdtCli` bor), shuning uchun timeout, sandbox va loglar bir joyda.
+Реестр провайдеров и карта BSL LS `type/severity` -> `Kind/Severity` — декларативная таблица (`macro_rules!`), без ручных цепочек `match`. И BSL LS, и EDT запускаются через `onec-runner` (добавляется `Tool::BslLs`; `Tool::EdtCli` есть), поэтому timeout, песочница и логи в одном месте.
 
 ### CLI
 
 ```
-onec-mod check <papka|baza> [--provider bsl-ls,platform,edt] [--min-severity major]
-               [--format text|json|sarif|sonar]          # sarif/sonar: CI va SonarQube uchun
-onec-mod check --top-complex 20                           # eng murakkab metodlar
+onec-mod check <папка|база> [--provider bsl-ls,platform,edt] [--min-severity major]
+               [--format text|json|sarif|sonar]          # sarif/sonar: для CI и SonarQube
+onec-mod check --top-complex 20                           # самые сложные методы
 ```
 
-Chiqish kodi: blocker/critical yoki `Error` bo'lsa 1 (CI gate sifatida ishlatsa bo'ladi).
+Код выхода: 1, если есть blocker/critical или `Error` (можно использовать как gate в CI).
 
-### MCP (`onec-mcp` ga qo'shiladi)
+### MCP (добавляется в `onec-mcp`)
 
-Alohida server yo'q: tool'lar bitta `onec-mcp` serverining `crates/onec-mcp/src/server.rs` dagi tool router'iga qo'shiladi va `onec-check` ni chaqiradi.
+Отдельного сервера нет: инструменты добавляются в роутер инструментов единого сервера `onec-mcp` в `crates/onec-mcp/src/server.rs` и вызывают `onec-check`.
 
-- `check_code(paths? | object?, providers?, min_severity?)` -> ixcham ro'yxat `{file, line, code, kind, severity, message}`, obyekt bo'yicha guruhlangan, uzun bo'lsa sahifalangan. Daemon ishlab tursa bir faylga ~1 s.
-- `get_complexity(path | object, top?)` -> metodlar, kognitiv va siklomatik murakkablik bo'yicha saralangan.
-- `explain_diagnostic` tool'i qilinmadi: server ko'rsatmasida (`INSTRUCTIONS`) qoida hujjati havolasi `https://1c-syntax.github.io/bsl-language-server/diagnostics/<code>/` va `// BSLLS:<code>-off` o'chirish izohi bor, alohida chaqiriq kerak emas.
-- ADR 0002 `write_module` / `patch_module` javobiga shu faylning yangi diagnostikasi avtomatik qo'shiladi: AI yozadi va darhol xatosini ko'radi, alohida chaqiriqsiz.
-- `apply` gate: `Error` toifasidagi BSL LS xatolari bo'lsa Designer'ga yuklashdan oldin to'xtaydi (sekin `/LoadConfigFromFiles` ni behuda ishga tushirmaslik uchun), `force=true` bilan o'tkazib yuborsa bo'ladi.
+- `check_code(paths? | object?, providers?, min_severity?)` -> компактный список `{file, line, code, kind, severity, message}`, сгруппированный по объекту, при большом объёме постранично. Если демон запущен, ~1 с на файл.
+- `get_complexity(path | object, top?)` -> методы, отсортированные по когнитивной и цикломатической сложности.
+- Инструмент `explain_diagnostic` не делаем: в инструкции сервера (`INSTRUCTIONS`) есть ссылка на документацию правила `https://1c-syntax.github.io/bsl-language-server/diagnostics/<code>/` и комментарий отключения `// BSLLS:<code>-off`, отдельный вызов не нужен.
+- В ответ `write_module` / `patch_module` из ADR 0002 автоматически добавляется новая диагностика этого файла: ИИ пишет и сразу видит ошибку, без отдельного вызова.
+- Gate для `apply`: если есть ошибки BSL LS категории `Error`, загрузка в Designer останавливается (чтобы зря не запускать медленный `/LoadConfigFromFiles`), с `force=true` можно пропустить.
 
-### Launcher (QML)
+### Лаунчер (QML)
 
-- Bazaning ishchi papkasi uchun "Tekshiruv" bo'limi: yuqorida toifa chiplari (Xato / Bug / Zaiflik / Hotspot / Code smell, soni bilan), ostida obyekt bo'yicha guruhlangan ro'yxat, jiddiylik filtri, "Eng murakkab metodlar" jadvali (kognitiv >= 15 sariq, >= 30 qizil).
-- Qatorni bosish -> `code -g <fayl>:<satr>` (VS Code) yoki EDT'da ochish. Launcher ichida kod parchasi (±3 satr) leksik ranglash bilan ko'rsatiladi; semantik ranglash (BSL LS `semanticTokens`) keyin, agar kerak bo'lsa.
-- Fonda: fayl o'zgarishini kuzatish (`notify`), faqat o'zgargan fayllar daemon'ga yuboriladi, chiplar jonli yangilanadi.
-- Rust `Backend` QML'ga faqat `checkSummary`, `issues` (model), `topMethods` va `runCheck()`, `openIssue(i)` ni beradi.
+- Раздел «Проверка» для рабочей папки базы: сверху чипы категорий (Ошибка / Bug / Уязвимость / Hotspot / Code smell, с количеством), под ними список, сгруппированный по объекту, фильтр серьёзности, таблица «Самые сложные методы» (когнитивная >= 15 жёлтым, >= 30 красным).
+- Щелчок по строке -> `code -g <файл>:<строка>` (VS Code) или открытие в EDT. Внутри лаунчера показывается фрагмент кода (±3 строки) с лексической подсветкой; семантическая подсветка (`semanticTokens` BSL LS) позже, если понадобится.
+- В фоне: слежение за изменениями файлов (`notify`), в демон отправляются только изменённые файлы, чипы обновляются вживую.
+- Rust `Backend` отдаёт в QML только `checkSummary`, `issues` (модель), `topMethods` и `runCheck()`, `openIssue(i)`.
 
-## Bosqichlar (har biri TDD, CI, reviewer)
+## Этапы (каждый — TDD, CI, ревьюер)
 
-1. **C1:** `onec-check` model + `bslls/batch` (JSON reporter parse, fixture: kichik XML dump + saqlangan BSL LS chiqishi, CI'da BSL LS'siz), yuklab olish va sha256, `onec-mod check`, MCP `check_code` va `get_complexity` (fayl darajasida).
-2. **C2:** LSP daemon (initialize, didOpen/didChange, publishDiagnostics, codeLens), metod darajasidagi murakkablik, kesh, `write_module` ga avtodiagnostika, `apply` gate.
-3. **C3:** launcher "Tekshiruv" bo'limi, VS Code/EDT ga o'tish, fonda kuzatish, sandbox skrinshotlari egasiga.
-4. **C4 (ixtiyoriy):** `edt` va `platform` provider'lar, `--format sonar/sarif`, SonarQube'ga yuborish (egasida server bo'lsa).
+1. **C1:** модель `onec-check` + `bslls/batch` (разбор JSON-репортёра, фикстура: маленькая XML-выгрузка + сохранённый вывод BSL LS, в CI без BSL LS), загрузка и sha256, `onec-mod check`, MCP `check_code` и `get_complexity` (на уровне файлов).
+2. **C2:** демон LSP (initialize, didOpen/didChange, publishDiagnostics, codeLens), сложность на уровне методов, кэш, автодиагностика в `write_module`, gate для `apply`.
+3. **C3:** раздел «Проверка» в лаунчере, переход в VS Code/EDT, слежение в фоне, скриншоты из песочницы владельцу.
+4. **C4 (необязательно):** провайдеры `edt` и `platform`, `--format sonar/sarif`, отправка в SonarQube (если у владельца есть сервер).
 
-ADR 0003 tasdiqlanmasa ham dizayn o'zgarmaydi: xuddi shu tuzilma Python'da `onec_mod/check/` paketi bo'ladi, faqat til boshqa.
+Если ADR 0003 не будет принят, дизайн не меняется: та же структура станет пакетом `onec_mod/check/` на Python, другой только язык.
 
-## Oqibatlar
+## Последствия
 
-- Tekshiruv bazasiz va 1C platformasiz ishlaydi (faqat fayllar), CI'da ham.
-- BSL LS JVM jarayoni: birinchi ishga tushish bir necha soniya, katta konfiguratsiya (ERP) to'liq skani daqiqalab, ~1-2 GB xotira. Shuning uchun to'liq skan bir marta, keyin daemon va kesh.
-- Diagnostika qoidalari va matnlari BSL LS'dan keladi, ularni o'zimiz yozmaymiz va qo'llab-quvvatlamaymiz.
-- EDT'ning tip chiqarishiga asoslangan tekshiruvlari faqat ixtiyoriy `edt` provider orqali; BSL LS ba'zi noma'lum metod xatolarini EDT kabi aniq topmaydi.
+- Проверка работает без базы и без платформы 1С (только файлы), в том числе в CI.
+- BSL LS — процесс JVM: первый запуск несколько секунд, полный скан большой конфигурации (ERP) — минуты, ~1-2 ГБ памяти. Поэтому полный скан один раз, дальше демон и кэш.
+- Правила и тексты диагностик приходят из BSL LS, мы их не пишем и не поддерживаем.
+- Проверки EDT на основе вывода типов — только через необязательный провайдер `edt`; некоторые ошибки неизвестного метода BSL LS находит не так точно, как EDT.
 
-## Ochiq savollar / tekshirish kerak
+## Открытые вопросы / проверить
 
-- BSL LS v1.0.7: JSON reporter maydonlari (`fileinfos[].diagnostics`, `metrics`, `mdoRef`) va codeLens'dagi murakkablik formati haqiqiy chiqishda tekshiriladi (C1 boshida, yuklashga egasining roziligi bilan).
-- EDT `validate` TSV ustunlari va loyihani import qilish vaqti haqiqiy dump'da o'lchanadi.
-- Egasida SonarQube server bormi? Yo'q bo'lsa C4 dagi yuborish qismi qilinmaydi.
-- Uzbek/rus tilidagi xabarlar: BSL LS `language` sozlamasi `ru`/`en`; o'zbekcha tarjima hozir yo'q.
+- BSL LS v1.0.7: поля JSON-репортёра (`fileinfos[].diagnostics`, `metrics`, `mdoRef`) и формат сложности в codeLens проверяются на реальном выводе (в начале C1, загрузка с согласия владельца).
+- Колонки TSV из EDT `validate` и время импорта проекта измеряются на реальной выгрузке.
+- Есть ли у владельца сервер SonarQube? Если нет, часть C4 с отправкой не делается.
+- Язык сообщений: настройка BSL LS `language` — `ru`/`en`.

@@ -1,20 +1,20 @@
-# ADR NNNN: <qaror nomi>
+# ADR NNNN: <название решения>
 
-Holat: taklif | qabul qilindi | rad etildi | o'rniga: ADR NNNN. Sana: YYYY-MM-DD.
+Статус: предложен | принят | отклонён | заменён: ADR NNNN. Дата: ГГГГ-ММ-ДД.
 
-## Kontekst
+## Контекст
 
-Qanday muammo yoki ehtiyoj bor, qanday cheklovlar.
+Какая проблема или потребность, какие ограничения.
 
-## Ko'rib chiqilgan variantlar
+## Рассмотренные варианты
 
-| Variant | Afzallik | Kamchilik |
+| Вариант | Плюсы | Минусы |
 |---|---|---|
 
-## Qaror
+## Решение
 
-Nima tanlandi va nega.
+Что выбрано и почему.
 
-## Oqibatlar
+## Последствия
 
-Nima o'zgaradi, nima keyinga qoladi, qanday xavflar bor.
+Что меняется, что откладывается, какие риски.

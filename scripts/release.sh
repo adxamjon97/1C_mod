@@ -80,7 +80,7 @@ linux() {
     cp "$rel/onec-mod" "$stage/1C_mod"
     cp "$rel/libv8dark.so" "$stage/"
     cp -r ui/qml ui/icons "$stage/"
-    cp README.md README.ru.md LICENSE-MIT LICENSE-APACHE "$stage/"
+    cp README.md LICENSE-MIT LICENSE-APACHE "$stage/"
     chmod +x "$stage/1C_mod"
     tar -C "$out" -czf "$out/$name.tar.gz" "$name"
     rm -rf "$stage"

@@ -1,32 +1,32 @@
 # onec-mcp
 
-AI agentlar uchun 1C MCP server (stdio). Dizayn: [ADR 0002](../../docs/adr/0002-mcp-dev-and-app-control.md), Rust tuzilmasi: [ADR 0003](../../docs/adr/0003-rust-core.md).
+MCP-сервер 1С для ИИ-агентов (stdio). Дизайн: [ADR 0002](../../docs/adr/0002-mcp-dev-and-app-control.md), структура на Rust: [ADR 0003](../../docs/adr/0003-rust-core.md).
 
-Holat: launcher tool'lari (Python `onec-mod-mcp` o'rnini bosadi, `onec-core` ustida) va F1 (o'qish). Boshqa ro'yxat fayli: `ONEC_IBASES=<fayl>`. Konfiguratsiya XML/BSL fayllarga yuklangan papka (`DumpConfigToFiles -Format Hierarchical` yoki `ibcmd infobase config export`) bilan ishlaydi. Bazadan avtomatik yuklash, yozish va qo'llash (F2) `onec-runner` tayyor bo'lgach qo'shiladi.
+Статус: инструменты лаунчера (заменяют Python `onec-mod-mcp`, работают поверх `onec-core`) и F1 (чтение). Другой файл списка баз: `ONEC_IBASES=<файл>`. Работает с папкой, куда конфигурация выгружена в XML/BSL (`DumpConfigToFiles -Format Hierarchical` или `ibcmd infobase config export`). Автоматическая выгрузка из базы, запись и применение (F2) появятся, когда будет готов `onec-runner`.
 
-## Tool'lar
+## Инструменты
 
-| Tool | Nima qiladi |
+| Инструмент | Что делает |
 |------|-------------|
-| `list_infobases(query)` | Bazalar ro'yxati (`ibases.v8i`): nomi, papka, ulanish, qaysi platforma bilan ochiladi |
-| `list_platforms()` | O'rnatilgan platformalar, `ibcmd` bormi |
-| `launch_infobase(name, mode, user)` | Bazani Enterprise yoki Konfiguratorda ochadi; parol qabul qilinmaydi |
-| `add_infobase(name, folder_path | server+server_base, group)` | Bazani ro'yxatga qo'shadi (`.bak` nusxa qoladi) |
-| `set_launch_settings(name, platform_version, client)` | Versiya va klient turi (Auto/ThinClient/ThickClient) |
-| `workspace_list()` | Ishchi papkalar ro'yxati |
-| `workspace_attach(name, dir)` | Mavjud dump papkasini (ichida `Configuration.xml`) ro'yxatga qo'shadi |
-| `list_metadata(workspace, kind, query)` | Obyektlar: `Catalog.Кассы`, sinonim, XML yo'li. `kind` inglizcha yoki ruscha (`Справочник`) |
-| `get_object(workspace, full_name)` | Rekvizitlar va turlari, jadval qismlar, formalar, buyruqlar, maketlar, modul fayllari |
-| `read_module(workspace, path, from_line, to_line)` | Modul matni qator raqamlari bilan |
-| `search_code(workspace, pattern, path_glob, ignore_case, limit)` | Hamma modullarda regex qidiruv |
-| `find_method(workspace, name)` | Protsedura/funksiya qayerda e'lon qilingan (Экспорт, &НаСервере) va qayerdan chaqiriladi |
-| `read_form(workspace, form)` | Boshqariladigan forma: elementlar daraxti, DataPath, ishlovchilar, rekvizitlar, buyruqlar |
+| `list_infobases(query)` | Список баз (`ibases.v8i`): имя, папка, подключение, какой платформой откроется |
+| `list_platforms()` | Установленные платформы, есть ли `ibcmd` |
+| `launch_infobase(name, mode, user)` | Открывает базу в Предприятии или Конфигураторе; пароль не принимается |
+| `add_infobase(name, folder_path \| server+server_base, group)` | Добавляет базу в список (остаётся копия `.bak`) |
+| `set_launch_settings(name, platform_version, client)` | Версия и тип клиента (Auto/ThinClient/ThickClient) |
+| `workspace_list()` | Список рабочих папок |
+| `workspace_attach(name, dir)` | Добавляет в список существующую папку выгрузки (с `Configuration.xml` внутри) |
+| `list_metadata(workspace, kind, query)` | Объекты: `Catalog.Кассы`, синоним, путь к XML. `kind` по-английски или по-русски (`Справочник`) |
+| `get_object(workspace, full_name)` | Реквизиты и их типы, табличные части, формы, команды, макеты, файлы модулей |
+| `read_module(workspace, path, from_line, to_line)` | Текст модуля с номерами строк |
+| `search_code(workspace, pattern, path_glob, ignore_case, limit)` | Поиск по regex во всех модулях |
+| `find_method(workspace, name)` | Где объявлена процедура/функция (Экспорт, &НаСервере) и откуда вызывается |
+| `read_form(workspace, form)` | Управляемая форма: дерево элементов, DataPath, обработчики, реквизиты, команды |
 
-Yo'llar dump ichida qolishi shart (`..` va absolyut yo'l rad etiladi). Ro'yxat `$ONEC_WORK/workspaces.json` da (standart `~/.cache/onec-mod/work`).
+Пути обязаны оставаться внутри выгрузки (`..` и абсолютные пути отклоняются). Список хранится в `$ONEC_WORK/workspaces.json` (по умолчанию `~/.cache/onec-mod/work`).
 
-## Ishga tushirish
+## Запуск
 
 ```bash
-cargo run --release            # hozircha alohida binar; keyin `onec-mod mcp`
+cargo run --release            # пока отдельный бинарник; позже `onec-mod mcp`
 cargo test && cargo clippy --all-targets -- -D warnings && cargo fmt --check
 ```

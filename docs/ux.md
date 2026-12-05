@@ -1,47 +1,47 @@
-# 1c_mod: UX tahlili va dizayn qarorlari
+# 1c_mod: анализ UX и дизайн-решения
 
-Sana: 2026-11-29. Har bir UI o'zgarishidan oldin shu hujjat yangilanadi: avval muammo va qaror, keyin kod, keyin interaktiv UI test va virtual ekrandan skrinshot.
+Дата: 29.11.2026. Перед каждым изменением UI обновляется этот документ: сначала проблема и решение, потом код, потом интерактивный UI-тест и скриншот с виртуального экрана.
 
-## Kim va nima uchun
+## Для кого и зачем
 
-Launcher kuniga o'nlab marta ochiladi. Asosiy vazifa bitta: kerakli bazani tez topib ochish. Qolgan hamma narsa (parametrlar, qo'shish, sozlamalar) ikkinchi darajali va asosiy oqimga xalaqit bermasligi kerak.
+Лаунчер открывают десятки раз в день. Главная задача одна: быстро найти и открыть нужную базу. Всё остальное (параметры, добавление, настройки) вторично и не должно мешать основному сценарию.
 
-Asosiy oqim: **oynani ochish → 2-3 harf yozish → Enter**. Sichqoncha bilan: **kartochkani ikki marta bosish** yoki ▶.
+Основной сценарий: **открыть окно → набрать 2-3 буквы → Enter**. Мышью: **двойной щелчок по карточке** или ▶.
 
-## Topilgan muammolar va qarorlar
+## Найденные проблемы и решения
 
-| # | Muammo | Qaror |
+| # | Проблема | Решение |
 |---|--------|-------|
-| 1 | Har kartochkada 3 ta bir xil og'irlikdagi tugma: ro'yxat shovqinli, asosiy harakat ko'rinmaydi | ▶ doim ko'rinadi (asosiy harakat), ⚙ va </> faqat hover yoki klaviatura tanlovida chiqadi |
-| 2 | Klaviatura bilan faqat birinchi natijani ochish mumkin edi | Qidiruvdan ↑/↓ tanlaydi, Enter ochadi, Shift+Enter Konfigurator, Ctrl+E parametrlar. Tanlangan kartochka urg'u rangli chegara bilan |
-| 3 | Bir papka ro'yxatda bir necha joyda bo'linib chiqishi mumkin edi (ibases.v8i tartibi) | Papka, keyin nom bo'yicha saralash: har papka bitta bo'lim |
-| 4 | Papkalarni ko'z bilan ajratish qiyin | Har papkaga o'z rangi: urg'u rangidan boshlab tusni oltin nisbat qo'shmasi (0.618) bilan qadamlash. Har qancha papka bo'lsa ham ranglar bir-biridan uzoq va uyg'un |
-| 5 | Ko'p ishlatiladigan bazalar ro'yxat ichida yo'qolib ketadi | "Недавние" bo'limi: oxirgi 5 ta ochilgan baza tepada. Ro'yxat ochish paytida sakramaydi: yangilanish oyna qayta faollashganda |
-| 6 | Scroll paytida kartochkalar keskin kesiladi | Ro'yxat chetida kartochka xiralashadi (alfa) va biroz kichrayadi: kirib-chiqishi seziladi, ro'yxat chegarasi yumshoq |
-| 7 | Oyna boshqaruvi (–, ✕) harakat tugmalari bilan bir xil og'irlikda | Ular kichik va tekis; liquid glass faqat harakatlarda (+, tema, ⚙) |
-| 8 | O'lchamlar tasodifiy (14, 10, 42...) | Oltin nisbat tizimi: oraliqlar Fibonacci (5, 8, 13, 21, 34), shrift shkalasi √φ qadamda (11, 14, 17, 22), radiuslar 8/13/21, oyna 1100 × 680 (φ : 1), chap ro'yxat eni 1/φ², sahifalar alohida oyna emas, o'ng panelda |
-| 9 | Fon statik va "bo'yalgan" ko'rinardi | Perlin shovqini (domain warping, 5 oktava fBm, oktavalar oltin burchakka burilgan, shuning uchun to'r ko'rinmaydi) GPU shader'da, sekin oqadi, yengil "film grain". Yarim o'lchamda chiziladi (4 marta kam piksel), oyna faol bo'lmasa to'xtaydi. Sozlamalarda o'chiriladi |
-| 10 | Holat qatoridagi xabar abadiy qolardi | Xabarlar endi toast: pastdan spring bilan chiqadi, 4 soniyada yo'qoladi; holat qatorida faqat baza soni va tugma chiplari |
-| 11 | Bazalar ro'yxati o'zgarganda bo'lim sarlavhalari eski nom bilan qolardi (xato) | Tuzatildi, regressiya testi bor |
+| 1 | На каждой карточке 3 кнопки одного веса: список шумный, главное действие не видно | ▶ видна всегда (главное действие), ⚙ и </> появляются только при наведении или выборе с клавиатуры |
+| 2 | С клавиатуры можно было открыть только первый результат | Из поиска ↑/↓ выбирают, Enter открывает, Shift+Enter — Конфигуратор, Ctrl+E — параметры. Выбранная карточка с рамкой акцентного цвета |
+| 3 | Одна папка могла встречаться в списке в нескольких местах (порядок ibases.v8i) | Сортировка по папке, затем по имени: каждая папка — один раздел |
+| 4 | Папки трудно различать на глаз | У каждой папки свой цвет: от акцентного цвета оттенок шагает на золотое сечение (0.618). Сколько бы ни было папок, цвета далеки друг от друга и гармоничны |
+| 5 | Частые базы теряются в списке | Раздел «Недавние»: 5 последних открытых баз сверху. Список не прыгает при открытии: обновляется, когда окно снова активируется |
+| 6 | При прокрутке карточки резко обрезаются | У края списка карточка тускнеет (альфа) и слегка уменьшается: вход и выход заметны, граница списка мягкая |
+| 7 | Управление окном (–, ✕) того же веса, что и кнопки действий | Они маленькие и плоские; liquid glass только у действий (+, тема, ⚙) |
+| 8 | Размеры случайные (14, 10, 42...) | Система золотого сечения: отступы Фибоначчи (5, 8, 13, 21, 34), шкала шрифтов с шагом √φ (11, 14, 17, 22), радиусы 8/13/21, окно 1100 × 680 (φ : 1), ширина левого списка 1/φ², страницы не отдельным окном, а в правой панели |
+| 9 | Фон статичный и выглядел «закрашенным» | Шум Перлина (domain warping, 5 октав fBm, октавы повёрнуты на золотой угол, поэтому сетка не видна) в GPU-шейдере, медленно течёт, лёгкое «film grain». Рисуется в половинном размере (в 4 раза меньше пикселей), останавливается, когда окно неактивно. Отключается в настройках |
+| 10 | Сообщение в строке состояния висело вечно | Сообщения теперь toast: выезжают снизу с пружиной, исчезают через 4 секунды; в строке состояния только число баз и чипы клавиш |
+| 11 | При изменении списка баз заголовки разделов оставались со старым именем (ошибка) | Исправлено, есть регрессионный тест |
 
-## React kutubxonalari va ularning QML muqobillari
+## Библиотеки React и их аналоги в QML
 
-| Web (React) | QML'da nima ishlatildi | Nega aynan shu |
+| Web (React) | Что использовано в QML | Почему именно это |
 |-------------|------------------------|----------------|
-| lucide-react | Lucide SVG'lari (`ui/icons/`, ISC litsenziya) + Python `IconProvider` (`image://icon/<nom>?<rang>`) + `Icon.qml` | Aynan o'sha ikonka to'plami; har qanday rang va o'lchamda tiniq. Yangi ikonka: lucide-static'dan `.svg` ni `icons/` ga qo'shish |
-| framer-motion | Qt Quick'ning o'zi: `SpringAnimation` (spring), `Behavior`, `Transition`, ListView `populate`/`displaced`. Tokenlar `Theme` da (`fast/base/slow`, `easing`, `springStiff/springDamping`) | Qo'shimcha kutubxona kerak emas, GPU'da ishlaydi. Qo'llangan: ro'yxatning kaskad kirishi (stagger), dialog spring bilan ochilishi, kartochka hover'da ko'tarilishi, tugma bosilganda spring |
-| Tailwind CSS | `Theme.tw`: Tailwind palitrasi (slate, teal, blue, violet, pink, orange, red, green) va Fibonacci oraliq tokenlari | Web'dagi dizayn tokenlari 1:1 o'tadi, ranglar qo'lda yozilmaydi |
-| shadcn/ui | O'zimizning `components/`: `UiButton` (primary/outline/ghost), `Badge` (secondary/outline/destructive), `Kbd`, `Toast` (sonner uslubida), `Panel`, `Field` | shadcn falsafasi "kodni o'zingizga ko'chirib oling": komponentlar loyihaniki, istalgancha o'zgartiriladi |
-| Tayyor QML to'plamlari | Ko'rib chiqildi: Qt'ning FluentWinUI3/Material uslublari, FluentUI-QML, Kirigami | Hozircha olinmadi: C++ plagin yoki KDE bog'liqligi, glass uslubiga mos emas. Material faqat dialog maydonlari uchun qoldi |
+| lucide-react | SVG Lucide (`ui/icons/`, лицензия ISC) + Python `IconProvider` (`image://icon/<имя>?<цвет>`) + `Icon.qml` | Тот же набор иконок; чёткий в любом цвете и размере. Новая иконка: добавить `.svg` из lucide-static в `icons/` |
+| framer-motion | Сам Qt Quick: `SpringAnimation` (пружина), `Behavior`, `Transition`, `populate`/`displaced` у ListView. Токены в `Theme` (`fast/base/slow`, `easing`, `springStiff/springDamping`) | Дополнительная библиотека не нужна, работает на GPU. Применено: каскадное появление списка (stagger), открытие диалога с пружиной, подъём карточки при наведении, пружина при нажатии кнопки |
+| Tailwind CSS | `Theme.tw`: палитра Tailwind (slate, teal, blue, violet, pink, orange, red, green) и токены отступов Фибоначчи | Дизайн-токены из веба переходят 1:1, цвета не пишутся вручную |
+| shadcn/ui | Свои `components/`: `UiButton` (primary/outline/ghost), `Badge` (secondary/outline/destructive), `Kbd`, `Toast` (в стиле sonner), `Panel`, `Field` | Философия shadcn — «скопируйте код к себе»: компоненты принадлежат проекту и меняются как угодно |
+| Готовые наборы QML | Рассмотрены: стили FluentWinUI3/Material из Qt, FluentUI-QML, Kirigami | Пока не взяты: C++-плагин или зависимость от KDE, не подходят к стилю glass. Material остался только для полей диалогов |
 
-Natijada: matnli belgilar (▶ ⚙ </> ✕) Lucide ikonkalariga almashdi, holat xabarlari toast'ga, holat qatoridagi yordam esa `Kbd` tugma chiplariga o'tdi. Kartochkada klient turi va yo'q platforma badge bilan ko'rinadi (ixcham rejimda ham).
+В итоге текстовые символы (▶ ⚙ </> ✕) заменены иконками Lucide, сообщения о состоянии — на toast, подсказки в строке состояния — на чипы клавиш `Kbd`. На карточке тип клиента и отсутствующая платформа видны бейджем (и в компактном режиме).
 
-## Qoidalar (keyingi o'zgarishlar uchun)
+## Правила (для следующих изменений)
 
-- Bitta asosiy harakat ko'rinadi, qolganlari talab bo'lganda chiqadi.
-- Har bir sichqoncha harakatining klaviatura muqobili bor va holat qatorida ko'rsatiladi.
-- O'lcham va oraliq faqat `Theme` tokenlaridan (Fibonacci / √φ), qo'lda raqam yozilmaydi.
-- Ranglar `Theme` dan (`Theme.tw` palitrasi); yangi kategoriya rangi `Theme.spectrum(n)` orqali.
-- Ikonka faqat Lucide'dan (`Icon { name: ... }`), animatsiya faqat `Theme` motion tokenlari bilan.
-- Har bir yangi imkoniyatga sichqoncha va klaviatura bilan interaktiv UI test yoziladi (`tests/ui/test_interaction.py`), QML runtime ogohlantirishi testni yiqitadi.
-- Ko'rinish faqat virtual ekrandagi skrinshotdan baholanadi (`tools/ui-sandbox`), oddiy offscreen effektlarni chizmaydi.
+- Видно одно главное действие, остальные появляются по необходимости.
+- У каждого действия мышью есть клавиатурный аналог, и он показан в строке состояния.
+- Размеры и отступы только из токенов `Theme` (Фибоначчи / √φ), числа вручную не пишутся.
+- Цвета из `Theme` (палитра `Theme.tw`); цвет новой категории через `Theme.spectrum(n)`.
+- Иконки только Lucide (`Icon { name: ... }`), анимации только с motion-токенами `Theme`.
+- На каждую новую возможность пишется интерактивный UI-тест мышью и клавиатурой (`tests/ui/test_interaction.py`), предупреждение QML runtime роняет тест.
+- Внешний вид оценивается только по скриншоту с виртуального экрана (`tools/ui-sandbox`), обычный offscreen эффекты не рисует.

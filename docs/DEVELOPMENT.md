@@ -1,115 +1,113 @@
-# 1C mod: ishlab chiquvchi qo'llanmasi
+# 1C mod: руководство разработчика
 
-1C:Enterprise dasturchilari va foydalanuvchilari uchun zamonaviy launcher: bazalarni ochadi, mos platforma versiyasini (8.3.x, 8.5.x) tanlaydi, tungi mavzu va VS Code + BSL Language Server bilan IDE ko'prigini beradi.
+Современный лаунчер для разработчиков и пользователей 1С:Предприятие: открывает базы, выбирает подходящую версию платформы (8.3.x, 8.5.x), даёт тёмную тему и мост к IDE (VS Code + BSL Language Server).
 
-## Holat
+## Статус
 
-Talablar: [docs/spec.md](spec.md), arxitektura: [docs/adr/0001-architecture.md](adr/0001-architecture.md).
+Требования: [docs/spec.md](spec.md), архитектура: [docs/adr/0001-architecture.md](adr/0001-architecture.md).
 
-Hozir: yadro, CLI va QML oyna (Linux'da sinalgan). Platforma 8.3 va 8.5.
+Сейчас готовы ядро, CLI и окно на QML (проверено в Linux). Платформы 8.3 и 8.5.
 
-Interfeys rus tilida, glass uslubida (shaffof ramkasiz oyna, shisha kartochkalar).
+Интерфейс на русском, в стиле glass (прозрачное окно без рамки, стеклянные карточки).
 
-UX qarorlari va qoidalar: [docs/ux.md](ux.md).
+Решения и правила UX: [docs/ux.md](ux.md). Скриншоты лаунчера и 1С — в [README](../README.md#скриншоты).
 
-![Tungi mavzu](screenshots/dark.png) ![Yorug' mavzu](screenshots/light.png) ![Sozlamalar](screenshots/light-settings.png) ![Scroll](screenshots/scroll-fade.png) ![Ishga tushirish parametrlari](screenshots/launch-settings.png) ![Baza qo'shish](screenshots/add.png)
+У каждой базы есть кнопка параметров (версия, тип клиента, дополнительные параметры), сверху кнопка + (добавить существующую базу или создать новую пустую). Оба действия пишут в `ibases.v8i`, предыдущая версия остаётся в `ibases.v8i.bak`.
 
-Har bir bazada ⚙ (versiya, klient turi, qo'shimcha parametrlar) va yuqorida + (mavjud bazani qo'shish yoki yangi bo'sh baza yaratish). Ikkalasi ham `ibases.v8i` ga yoziladi, oldingi nusxa `ibases.v8i.bak` da qoladi.
+## Критерии приёмки
 
-## Qabul mezonlari
+В [docs/spec.md](spec.md#критерии-приёмки-mvp).
 
-[docs/spec.md](spec.md#qabul-mezonlari-mvp) da.
-
-## O'rnatish
+## Сборка
 
 ```bash
-cargo build --release      # Qt 6.5+ kerak (qmake6 PATH'da)
+cargo build --release      # нужен Qt 6.5+ (qmake6 в PATH)
 ```
 
-`.env` kerak emas (sir yo'q). QML `ui/qml` dan o'qiladi (o'rnatilganda binar yonidagi `qml/`, yoki `ONEC_QML`).
+`.env` не нужен (секретов нет). QML читается из `ui/qml` (после установки — из `qml/` рядом с бинарником или из `ONEC_QML`).
 
-## Ishga tushirish
+## Запуск
 
 ```bash
-target/release/onec-mod                            # oyna (ixcham launcher)
-target/release/onec-mod list                       # bazalar va tanlanadigan platforma
-target/release/onec-mod run "Buxgalteriya"         # Enterprise
-target/release/onec-mod run "Buxgalteriya" --designer --user Admin
+target/release/onec-mod                            # окно (компактный лаунчер)
+target/release/onec-mod list                       # базы и выбранная платформа
+target/release/onec-mod run "Бухгалтерия"          # Предприятие
+target/release/onec-mod run "Бухгалтерия" --designer --user Admin
 ```
 
-Ro'yxat fayli avtomatik: Linux `~/.1C/1cestart/ibases.v8i`, Windows `%APPDATA%\1C\1CEStart\ibases.v8i`. Boshqasi: `--ibases <fayl>`.
+Файл списка баз находится автоматически: Linux `~/.1C/1cestart/ibases.v8i`, Windows `%APPDATA%\1C\1CEStart\ibases.v8i`. Другой файл: `--ibases <файл>`.
 
-## AI boshqaruvi (MCP)
+## Управление из ИИ (MCP)
 
-`onec-mod mcp` MCP server (stdio, tool'lar `crates/onec-mcp` da). Repo ildizidagi `.mcp.json` da `onec-mod` nomi bilan ulangan, Claude Code bu papkada ochilganda tasdiqlash so'raydi.
+`onec-mod mcp` — MCP-сервер (stdio, инструменты в `crates/onec-mcp`). Подключён в `.mcp.json` в корне репозитория под именем `onec-mod`; Claude Code спросит подтверждение, когда откроется в этой папке.
 
-| Tool | Nima qiladi |
+| Инструмент | Что делает |
 |------|-------------|
-| `list_infobases(query)` | Bazalar ro'yxati: nomi, papka, ulanish, qaysi platforma bilan ochiladi |
-| `list_platforms()` | O'rnatilgan 1C platformalari, `ibcmd` bormi |
-| `add_infobase(name, folder_path | server+server_base, group)` | Bazani ro'yxatga qo'shadi |
-| `set_launch_settings(name, platform_version, client)` | Versiya va klient turini o'zgartiradi (qo'shimcha parametrlarni faqat foydalanuvchi oynada beradi) |
-| `launch_infobase(name, mode, user)` | Bazani Enterprise yoki Konfiguratorda ochadi (`mode`: `enterprise`/`designer`). Parol qabul qilinmaydi, 1C o'zi so'raydi |
+| `list_infobases(query)` | Список баз: имя, папка, подключение, какой платформой откроется |
+| `list_platforms()` | Установленные платформы 1С, есть ли `ibcmd` |
+| `add_infobase(name, folder_path \| server+server_base, group)` | Добавляет базу в список |
+| `set_launch_settings(name, platform_version, client)` | Меняет версию и тип клиента (дополнительные параметры задаёт только пользователь в окне) |
+| `launch_infobase(name, mode, user)` | Открывает базу в Предприятии или Конфигураторе (`mode`: `enterprise`/`designer`). Пароль не принимается, 1С спросит его сама |
 
-Boshqa ro'yxat fayli: `ONEC_IBASES=<fayl>` muhit o'zgaruvchisi.
+Другой файл списка: переменная окружения `ONEC_IBASES=<файл>`.
 
-## Tuzilishi
+## Устройство
 
 ```
-crates/onec-core/    ibases.v8i, platformalar, buyruq qurish, oyna rejimi, libv8dark muhiti (UI'siz)
-crates/onec-mcp/     MCP tool'lar
-apps/onec-mod-cli/   1C_mod_cli: list/run/convert/mcp buyruqlari, Qt'siz (kutubxona + binar)
-apps/onec-mod/       1C_mod: oyna (cxx-qt `LauncherCore`) + onec-mod-cli buyruqlari
-ui/icons/            Lucide SVG (ISC), QML IconImage bilan bo'yaladi
+crates/onec-core/    ibases.v8i, платформы, сборка команды, режим окна, окружение libv8dark (без UI)
+crates/onec-mcp/     инструменты MCP
+apps/onec-mod-cli/   1C_mod_cli: команды list/run/convert/mcp без Qt (библиотека + бинарник)
+apps/onec-mod/       1C_mod: окно (cxx-qt `LauncherCore`) + команды onec-mod-cli
+ui/icons/            SVG Lucide (ISC), окрашиваются через QML IconImage
 ui/qml/
-    App.qml          Rust ilovasining kirish nuqtasi: LauncherCore'ni `backend` shakliga moslaydi
-    Main.qml         faqat yig'uvchi: chapda menyu va bazalar ro'yxati, o'ngda tanlangan sahifa
-                     (oyna 1100 × 680 = 1 : φ, ro'yxat eni 1/φ²)
-    theme/           Theme singleton: sozlamalar, oltin nisbat tokenlari, ranglar
-    shaders/         noise.frag (Perlin fBm fon) va kompilyatsiya qilingan .qsb
-    components/      takrorlanadigan: GlassButton, GlassPanel, Panel (o'ng panel sahifasi), Card,
+    App.qml          точка входа приложения на Rust: приводит LauncherCore к виду `backend`
+    Main.qml         только сборка: слева меню и список баз, справа выбранная страница
+                     (окно 1100 × 680 = 1 : φ, ширина списка 1/φ²)
+    theme/           синглтон Theme: настройки, токены золотого сечения, цвета
+    shaders/         noise.frag (фон Perlin fBm) и скомпилированный .qsb
+    components/      повторно используемые: GlassButton, GlassPanel, Panel (страница правой панели), Card,
                      NavItem, SectionLabel, Field, Caption, Hint, LabeledSwitch, VersionComboBox,
                      DialogTitle, DialogButtons
     views/           Background, TitleBar, SearchField, InfobaseCard, InfobaseList, StatusBar
-    pages/           o'ng panel: HomePage (statistika, modullar, o'zgarishlar), BasePage (InfoPage +
-                     LaunchSettingsPage tablari), SettingsPage, AddInfobasePage
+    pages/           правая панель: HomePage (статистика, модули, изменения), BasePage (вкладки InfoPage +
+                     LaunchSettingsPage), SettingsPage, AddInfobasePage
 ```
 
-## Tekshiruv
+## Проверка
 
 ```bash
 cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
-QT_QPA_PLATFORM=offscreen qmltestrunner -input tests/qml          # UI testlar (soxta backend bilan)
-# shader o'zgarsa: qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 \
+QT_QPA_PLATFORM=offscreen qmltestrunner -input tests/qml          # UI-тесты (с поддельным backend)
+# если изменился шейдер: qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 \
 #   -o ui/qml/shaders/noise.frag.qsb ui/qml/shaders/noise.frag
 ```
 
-UI testlar ekranda oyna ochmaydi (`tools/ui-sandbox`, hozircha alohida repoda).
+UI-тесты не открывают окна на экране (`tools/ui-sandbox`, пока в отдельном репозитории).
 
-## Reliz (Linux, Windows, manba kod)
+## Релиз (Linux, Windows, исходный код)
 
-Ikki dastur chiqariladi:
+Выпускаются две программы:
 
-- **1C_mod**: oyna (Qt) va uning ichida hamma buyruqlar. Qt DLL/qml bilan birga arxivda.
-- **1C_mod_cli**: faqat terminal buyruqlari (`list`, `run`, `convert`, `mcp`), bitta fayl, Qt kerak emas. Kodi `apps/onec-mod-cli`, oyna ham shu kutubxonani ishlatadi.
+- **1C_mod**: окно (Qt) и все команды внутри. Поставляется архивом вместе с Qt DLL/qml.
+- **1C_mod_cli**: только команды терминала (`list`, `run`, `convert`, `mcp`), один файл, Qt не нужен. Код в `apps/onec-mod-cli`, окно использует ту же библиотеку.
 
-Bitta buyruq, natija `releases/<versiya>/` da:
+Одна команда, результат в `releases/<версия>/`:
 
 ```bash
-bash scripts/docker-build.sh       # Docker'da: 1C_mod (Linux), 1C_mod_cli (Linux + Windows .exe), manba, SHA256SUMS
-bash scripts/release.sh            # shu mashinada (Rust + Qt kerak); --windows-cli bilan mingw orqali .exe ham
-pwsh scripts/release.ps1           # Windows'da: 1C_mod .zip (Qt DLL'lari bilan) va 1C_mod_cli .exe
-bash scripts/test-release.sh       # skript testlari (Qt va cargo'siz)
+bash scripts/docker-build.sh       # в Docker: 1C_mod (Linux), 1C_mod_cli (Linux + Windows .exe), исходники, SHA256SUMS
+bash scripts/release.sh            # на этой машине (нужны Rust + Qt); с --windows-cli ещё и .exe через mingw
+pwsh scripts/release.ps1           # в Windows: 1C_mod .zip (с Qt DLL) и 1C_mod_cli .exe
+bash scripts/test-release.sh       # тесты скриптов (без Qt и cargo)
 ```
 
-`1C_mod` ning Windows versiyasi (oyna + Qt DLL) faqat Windows'da yig'iladi (MSVC Qt), shuning uchun konteynerda yo'q: uni GitHub Actions yoki `release.ps1` yig'adi.
+Windows-версия `1C_mod` (окно + Qt DLL) собирается только в Windows (Qt на MSVC), поэтому в контейнере её нет: её собирает GitHub Actions или `release.ps1`.
 
-Versiya `apps/onec-mod/Cargo.toml` dan olinadi. Manba arxivi `git archive` bilan aynan HEAD commit'dan yig'iladi: `target/`, `.env` va commit qilinmagan o'zgarishlar kirmaydi.
+Версия берётся из `apps/onec-mod/Cargo.toml`. Архив исходников собирается `git archive` ровно из коммита HEAD: `target/`, `.env` и незакоммиченные изменения в него не попадают.
 
-GitHub Release avtomatik (`.github/workflows/release.yml`):
+GitHub Release создаётся автоматически (`.github/workflows/release.yml`):
 
-1. `apps/onec-mod/Cargo.toml` da `version` ni oshiring (masalan `0.2.0`), `cargo build` bilan `Cargo.lock` ni yangilang, commit qiling.
-2. Teg qo'ying va push qiling: `git tag v0.2.0 && git push origin main v0.2.0`.
-3. Actions testlarni o'tkazadi, Linux va Windows'da yig'adi va Releases bo'limiga qo'yadi: `1C_mod` (Linux tar.gz, Windows zip), `1C_mod_cli` (Linux, Windows .exe), manba kod (zip, tar.gz) va `SHA256SUMS`. Tegda `-` bo'lsa (`v0.2.0-rc1`) pre-release bo'ladi.
+1. Увеличьте `version` в `apps/onec-mod/Cargo.toml` (например, `0.2.0`), обновите `Cargo.lock` через `cargo build`, закоммитьте.
+2. Поставьте тег и отправьте: `git tag v0.2.0 && git push origin main v0.2.0`.
+3. Actions прогонит тесты, соберёт под Linux и Windows и выложит в Releases: `1C_mod` (Linux tar.gz, Windows zip), `1C_mod_cli` (Linux, Windows .exe), исходный код (zip, tar.gz) и `SHA256SUMS`. Если в теге есть `-` (`v0.2.0-rc1`), это будет pre-release.
 
-Teg va Cargo.toml versiyasi farq qilsa yig'ish to'xtaydi. Linux `1C_mod` arxivida Qt yo'q: tizimda Qt 6.8+ o'rnatilgan bo'lishi kerak (`1C_mod_cli` ga Qt kerak emas).
+Если тег и версия в Cargo.toml различаются, сборка остановится. В Linux-архиве `1C_mod` нет Qt: в системе должен быть установлен Qt 6.8+ (`1C_mod_cli` Qt не нужен).

@@ -1,85 +1,85 @@
-# ADR 0003: 1c_mod yadrosini Rust'ga ko'chirish
+# ADR 0003: перенос ядра 1c_mod на Rust
 
-Holat: taklif (egasining tasdig'ini kutmoqda). Sana: 2026-11-29.
+Статус: предложен (ждёт подтверждения владельца). Дата: 29.11.2026.
 
-## Kontekst
+## Контекст
 
-Egasining yo'nalishi: backend Rust'da, UI QML'da (bridge orqali), bitta `onec-mod` buyrug'i hamma 1C vositalarini (1cv8, 1cv8c, ibcmd, ibsrv, rac, ras, ragent, rphost, 1cedtcli, 1cedt) bir joydan ishga tushiradi, 1C'ga ulanib o'zgartirish (masalan `libv8dark`) va har bir 1C versiyasi uchun alohida modul, launcher'da "Модули" bo'limi va "N/M versiya integratsiya qilingan" xulosasi.
+Направление владельца: backend на Rust, UI на QML (через мост), одна команда `onec-mod` запускает все инструменты 1С (1cv8, 1cv8c, ibcmd, ibsrv, rac, ras, ragent, rphost, 1cedtcli, 1cedt) из одного места, подключение к 1С с изменением поведения (например, `libv8dark`) и отдельный модуль для каждой версии 1С, раздел «Модули» в лаунчере и итог «интегрировано N/M версий».
 
-Hozir: Python (uv) yadro + PySide6/QML UI + Python MCP + C shim (`native/v8dark.c`). QML qismi (`ui/qml/`) toza: Python bilan faqat `Backend` (xususiyatlar `bases`, `platforms`, slotlar `launch`, `saveSettings`, `addInfobase`) va `image://icon` orqali bog'langan.
+Сейчас: ядро на Python (uv) + UI на PySide6/QML + MCP на Python + C-шим (`native/v8dark.c`). Часть QML (`ui/qml/`) чистая: с Python связана только через `Backend` (свойства `bases`, `platforms`, слоты `launch`, `saveSettings`, `addInfobase`) и `image://icon`.
 
-## Qaror
+## Решение
 
-`projects/1c_mod` Cargo workspace bo'ladi:
+`projects/1c_mod` становится Cargo workspace:
 
 ```
 projects/1c_mod/
   Cargo.toml                 # workspace
   crates/
-    onec-core/               # ibases.v8i o'qish/yozish (.bak bilan), platformalarni topish (Linux /opt/1cv8, Windows Program Files, distrobox), Version, imkoniyatlar
-    onec-runner/             # hamma 1C vositalarini ishga tushirish: Tool, RunSpec, Target, sandbox, /Out log, sirlarni yashirish
-    onec-modules/            # versiya modullari: Module trait, reestr, qo'llab-quvvatlash matritsasi
-    onec-v8dark/             # LD_PRELOAD shim: hozirgi C kodi, build.rs + cc bilan yig'iladi (Rust'ga keyin, kerak bo'lsa)
-    onec-ui/                 # cxx-qt: Backend QObject (hozirgi nomlar bilan), IconProvider; QML fayllar o'zgarmasdan ko'chadi
-    onec-mcp/                # MCP (rmcp, stdio): "Build 1C MCP server" thread'i egasi
-  apps/onec-mod/             # bitta binar: CLI (clap) + GUI + `mcp` subbuyrug'i
-  ui/qml/                    # hozirgi QML (theme, components, views, dialogs, shaders)
+    onec-core/               # чтение/запись ibases.v8i (с .bak), поиск платформ (Linux /opt/1cv8, Windows Program Files, distrobox), Version, возможности
+    onec-runner/             # запуск всех инструментов 1С: Tool, RunSpec, Target, sandbox, лог /Out, скрытие секретов
+    onec-modules/            # модули версий: трейт Module, реестр, матрица поддержки
+    onec-v8dark/             # LD_PRELOAD-шим: текущий код на C, собирается build.rs + cc (на Rust позже, если нужно)
+    onec-ui/                 # cxx-qt: QObject Backend (с текущими именами), IconProvider; QML-файлы переносятся без изменений
+    onec-mcp/                # MCP (rmcp, stdio): владелец — тред «Build 1C MCP server»
+  apps/onec-mod/             # один бинарник: CLI (clap) + GUI + подкоманда `mcp`
+  ui/qml/                    # текущий QML (theme, components, views, dialogs, shaders)
 ```
 
 ### CLI
 
 ```
-onec-mod                         # GUI (ixcham launcher)
-onec-mod list | run <baza> [--designer] [--user U]
-onec-mod <vosita> [--platform 8.3.25] [--target host|distrobox:<nom>] -- <args...>
-    vosita: 1cv8 1cv8c ibcmd ibsrv rac ras ragent rphost 1cedtcli 1cedt
-onec-mod modules [--json]        # modul × versiya matritsasi
-onec-mod mcp                     # MCP server (stdio)
+onec-mod                         # GUI (компактный лаунчер)
+onec-mod list | run <база> [--designer] [--user U]
+onec-mod <инструмент> [--platform 8.3.25] [--target host|distrobox:<имя>] -- <args...>
+    инструмент: 1cv8 1cv8c ibcmd ibsrv rac ras ragent rphost 1cedtcli 1cedt
+onec-mod modules [--json]        # матрица модуль × версия
+onec-mod mcp                     # MCP-сервер (stdio)
 ```
 
-### onec-runner API (boshqa crate'lar shunga tayanadi)
+### API onec-runner (на него опираются другие crate)
 
 ```rust
 pub enum Tool { Designer, Thick, Thin, Ibcmd, Ibsrv, Rac, Ras, Ragent, Rphost, EdtCli, Edt }
 pub enum Target { Host, Distrobox(String) }
 pub struct RunSpec {
     pub tool: Tool,
-    pub platform: VersionMask,          // "8.3", "8.3.25", "8.5.4.2072", "" = eng yangisi
+    pub platform: VersionMask,          // "8.3", "8.3.25", "8.5.4.2072", "" = самая новая
     pub target: Target,
     pub args: Vec<String>,
-    pub env: Vec<(String, String)>,     // modullar shu yerga yozadi (masalan LD_PRELOAD)
-    pub sandbox: bool,                  // tools/ui-sandbox: alohida displey, D-Bus, XDG
-    pub out_log: bool,                  // /Out faylini o'qib qaytarish (Designer, ibcmd)
-    pub secrets: Vec<String>,           // loglarda yashiriladi
+    pub env: Vec<(String, String)>,     // сюда пишут модули (например, LD_PRELOAD)
+    pub sandbox: bool,                  // tools/ui-sandbox: отдельный дисплей, D-Bus, XDG
+    pub out_log: bool,                  // прочитать и вернуть файл /Out (Designer, ibcmd)
+    pub secrets: Vec<String>,           // скрываются в логах
 }
 pub fn resolve(tool: Tool, platform: &VersionMask, target: &Target) -> Result<Executable>;
-pub fn spawn(spec: &RunSpec) -> Result<Child>;          // GUI: ajratilgan jarayon
-pub fn run(spec: &RunSpec, timeout: Duration) -> Result<RunResult>; // batch: kod, stdout, /Out
+pub fn spawn(spec: &RunSpec) -> Result<Child>;          // GUI: отделённый процесс
+pub fn run(spec: &RunSpec, timeout: Duration) -> Result<RunResult>; // пакетный: код, stdout, /Out
 ```
 
-### Modullar
+### Модули
 
 ```rust
 pub trait Module {
     fn id(&self) -> &str;                       // "v8dark", "v8-chroma", "style-dark-cfe", ...
-    fn support(&self, p: &Platform) -> Support; // Full / Partial(sabab) / No(sabab); tahlil natijasiga asoslanadi
+    fn support(&self, p: &Platform) -> Support; // Full / Partial(причина) / No(причина); по результатам анализа
     fn prepare(&self, spec: &mut RunSpec) -> Result<()>;
 }
 ```
 
-Birinchi modullar: `v8dark` (Linux, 8.3.25 va 8.5.4 sinalgan), `v8-chroma` (Windows, tashqi CLI), `client-theme-85` (8.5 ilova temasi, patchsiz). Launcher'dagi "Модули" bo'limi va CLI `modules` shu reestrdan "N/M versiya" ni hisoblaydi.
+Первые модули: `v8dark` (Linux, проверено на 8.3.25 и 8.5.4), `v8-chroma` (Windows, внешний CLI), `client-theme-85` (тема приложения 8.5, без патча). Раздел «Модули» в лаунчере и CLI `modules` считают «N/M версий» по этому реестру.
 
-## Bosqichlar
+## Этапы
 
-1. Workspace, `onec-core` + `onec-runner` + CLI (list, run, vositalar) Python bilan teng; testlar (`cargo test`), CI'ga Rust job (repo'dagi `projects/oson` CI namunasi).
-2. `onec-modules` + `onec-v8dark` (C, cc orqali) + `modules` matritsasi.
-3. `onec-ui` (cxx-qt): Rust Backend hozirgi QML'ga ulanadi; UI testlar Qt Quick Test bilan `tools/ui-sandbox` ichida.
-4. `onec-mcp` (alohida thread).
-5. Windows: yo'llar, `v8-chroma` moduli, UZSOKWM01'da sinov.
-6. Python kodi olib tashlanadi (parity tasdiqlangach).
+1. Workspace, `onec-core` + `onec-runner` + CLI (list, run, инструменты) наравне с Python; тесты (`cargo test`), Rust-job в CI (образец CI из `projects/oson`).
+2. `onec-modules` + `onec-v8dark` (C через cc) + матрица `modules`.
+3. `onec-ui` (cxx-qt): Rust Backend подключается к текущему QML; UI-тесты на Qt Quick Test внутри `tools/ui-sandbox`.
+4. `onec-mcp` (отдельный тред).
+5. Windows: пути, модуль `v8-chroma`, проверка на UZSOKWM01.
+6. Код на Python удаляется (после подтверждения паритета).
 
-## Oqibatlar
+## Последствия
 
-- Bitta statik binar, tez ishga tushish, Windows'ga yig'ish oson.
-- cxx-qt Qt 6 ni talab qiladi (tizimda bor); QML va dizayn ishlari saqlanadi.
-- O'tish davrida Python versiyasi ishlashda davom etadi; har bosqich alohida tekshiriladi.
+- Один статический бинарник, быстрый запуск, простая сборка под Windows.
+- cxx-qt требует Qt 6 (в системе есть); работа над QML и дизайном сохраняется.
+- В переходный период версия на Python продолжает работать; каждый этап проверяется отдельно.
