@@ -50,7 +50,8 @@ flowchart LR
 | Komponent | Joyi | Til | Holat | Vazifasi |
 |---|---|---|---|---|
 | Yadro | `crates/onec-core` | Rust | ishlaydi | `ibases.v8i` ni o'qish/yozish (`.bak` bilan), platformalarni topish, versiyani tanlash, `1cv8` buyrug'ini qurish, oyna rejimi, libv8dark muhiti |
-| Launcher | `apps/onec-mod` + `ui/qml` | Rust (cxx-qt) + QML | ishlaydi | Bitta binar: oyna, `list`/`run`, `mcp`. `LauncherCore` QObject faqat ma'lumot va amallar beradi, ko'rinish to'liq QML'da |
+| Launcher | `apps/onec-mod` + `ui/qml` | Rust (cxx-qt) + QML | ishlaydi | `1C_mod` binari: oyna va `onec-mod-cli` buyruqlari. `LauncherCore` QObject faqat ma'lumot va amallar beradi, ko'rinish to'liq QML'da |
+| CLI | `apps/onec-mod-cli` | Rust | ishlaydi | `1C_mod_cli` binari, Qt'siz: `list`/`run`/`convert`/`mcp`. Oyna ham shu kutubxonani chaqiradi |
 | Launcher MCP | `crates/onec-mcp` | Rust, `rmcp` | ishlaydi | AI uchun: bazalar, platformalar, bazani qo'shish va ishga tushirish (`onec-core` ustida) |
 | Konfiguratsiya MCP | `crates/onec-mcp` | Rust, `rmcp` | F1 (o'qish) | Dump bo'yicha: metadata, obyektlar, modullar, kod qidiruv, formalar. [README](../crates/onec-mcp/README.md) |
 | Qorong'i tema | `crates/onec-v8dark` | Rust, `cdylib` | ishlaydi (Linux) | `LD_PRELOAD` kutubxona: cairo chaqiruvlarini (`dlsym` orqali ham) o'rab, ranglarni qorong'i palitraga o'tkazadi |
@@ -95,7 +96,10 @@ Bosqichlar ([ADR 0002](adr/0002-mcp-dev-and-app-control.md)): F1 o'qish (tayyor)
 ```
 .
 ├── Cargo.toml              Rust workspace
-├── apps/onec-mod/          bitta binar: oyna (cxx-qt), list/run, mcp
+├── apps/onec-mod/          1C_mod: oyna (cxx-qt) + CLI buyruqlari
+├── apps/onec-mod-cli/      1C_mod_cli: list/run/convert/mcp, Qt'siz
+├── scripts/                reliz: release.sh, release.ps1, docker-build.sh, test-release.sh
+├── docker/                 Dockerfile: konteynerda reliz yig'ish
 ├── crates/
 │   ├── onec-core/          Yadro: ibases.v8i, platformalar, buyruqlar
 │   ├── onec-mcp/           MCP server: launcher va konfiguratsiya dumpi

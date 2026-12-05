@@ -4,3 +4,4 @@
 .env
 *.bak
 docs/1c-dark-analysis.md
+/releases

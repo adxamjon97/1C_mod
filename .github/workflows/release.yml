@@ -1,18 +1,47 @@
 name: Release
 
-# Teg qo'yilganda (v0.1.0) Linux va Windows uchun arxivlar yig'iladi va GitHub Release'ga yuklanadi:
-#   onec-mod-<versiya>-linux-x86_64.tar.gz   onec-mod, qml/, icons/, libv8dark.so
-#   onec-mod-<versiya>-windows-x86_64.zip    onec-mod.exe, qml/, icons/, Qt DLL'lari (windeployqt)
+# Teg qo'yilganda (masalan v0.2.0) Linux va Windows uchun yig'adi va GitHub Release'ga yuklaydi:
+#   1C_mod-<v>-linux-x86_64.tar.gz       oyna: 1C_mod, libv8dark.so, qml/, icons/    (scripts/release.sh)
+#   1C_mod_cli-<v>-linux-x86_64          CLI, bitta fayl, Qt'siz                      (scripts/release.sh)
+#   1C_mod-<v>-windows-x86_64.zip        oyna: 1C_mod.exe, qml/, icons/, Qt DLL'lari  (scripts/release.ps1)
+#   1C_mod_cli-<v>-windows-x86_64.exe    CLI, bitta fayl, Qt'siz                      (scripts/release.ps1)
+#   1C_mod-<v>-source.zip / .tar.gz      shu tegdagi manba kod
+#   SHA256SUMS                           hamma fayllarning sha256 yig'indisi
+# Teg apps/onec-mod/Cargo.toml dagi versiya bilan mos bo'lishi shart (v0.2.0 <-> version = "0.2.0").
+# Qo'lda ishga tushirish (workflow_dispatch) faqat artefakt yig'adi, Release yaratmaydi.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.*"
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace --locked
+      - run: bash scripts/test-release.sh
+
+  # Konteyner yig'ishi (scripts/docker-build.sh) ishlashini tekshiradi; Release'ga ta'sir qilmaydi.
+  docker:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/docker-build.sh ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+      - run: ls -la releases/*/
+
   build:
+    needs: test
     strategy:
       fail-fast: false
       matrix:
@@ -37,56 +66,42 @@ jobs:
         id: v
         shell: bash
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF#refs/tags/v}"
-          else v="$(grep -m1 '^version' apps/onec-mod/Cargo.toml | cut -d'"' -f2)-dev"; fi
-          echo "version=$v" >> "$GITHUB_OUTPUT"
-          echo "name=onec-mod-$v-${{ matrix.platform }}" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "version=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
+          else echo "version=" >> "$GITHUB_OUTPUT"; fi
 
-      - name: Build (Linux)
+      - name: Linux (1C_mod, 1C_mod_cli) va manba kod
         if: runner.os == 'Linux'
-        run: cargo build --release -p onec-mod -p onec-v8dark
+        run: bash scripts/release.sh ${{ steps.v.outputs.version }}
 
-      - name: Build (Windows)
-        if: runner.os == 'Windows'
-        run: cargo build --release -p onec-mod
-
-      - name: Paket (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          d="dist/${{ steps.v.outputs.name }}"
-          mkdir -p "$d"
-          cp target/release/onec-mod target/release/libv8dark.so "$d/"
-          cp -r ui/qml ui/icons "$d/"
-          cp README.md README.ru.md LICENSE-MIT LICENSE-APACHE "$d/"
-          tar -C dist -czf "dist/${{ steps.v.outputs.name }}.tar.gz" "${{ steps.v.outputs.name }}"
-
-      - name: Paket (Windows)
+      - name: Windows (1C_mod, 1C_mod_cli)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $d = "dist/${{ steps.v.outputs.name }}"
-          New-Item -ItemType Directory -Force $d | Out-Null
-          Copy-Item target/release/onec-mod.exe $d
-          Copy-Item -Recurse ui/qml, ui/icons $d
-          Copy-Item README.md, README.ru.md, LICENSE-MIT, LICENSE-APACHE $d
-          windeployqt --release --qmldir ui/qml "$d/onec-mod.exe"
-          Compress-Archive -Path $d -DestinationPath "dist/${{ steps.v.outputs.name }}.zip"
+          $v = "${{ steps.v.outputs.version }}"
+          if ($v) { ./scripts/release.ps1 -Version $v -NoSource } else { ./scripts/release.ps1 -NoSource }
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.v.outputs.name }}
-          path: dist/*.*z*
+          name: onec-mod-${{ matrix.platform }}
+          path: releases/*/1C_mod*
+          if-no-files-found: error
 
   release:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+      - name: SHA256SUMS
+        run: cd dist && sha256sum -- 1C_mod* > SHA256SUMS && cat SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          fail_on_unmatched_files: true

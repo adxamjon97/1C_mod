@@ -58,7 +58,8 @@ Boshqa ro'yxat fayli: `ONEC_IBASES=<fayl>` muhit o'zgaruvchisi.
 ```
 crates/onec-core/    ibases.v8i, platformalar, buyruq qurish, oyna rejimi, libv8dark muhiti (UI'siz)
 crates/onec-mcp/     MCP tool'lar
-apps/onec-mod/       bitta binar: oyna (cxx-qt `LauncherCore`), list/run, mcp
+apps/onec-mod-cli/   1C_mod_cli: list/run/convert/mcp buyruqlari, Qt'siz (kutubxona + binar)
+apps/onec-mod/       1C_mod: oyna (cxx-qt `LauncherCore`) + onec-mod-cli buyruqlari
 ui/icons/            Lucide SVG (ISC), QML IconImage bilan bo'yaladi
 ui/qml/
     App.qml          Rust ilovasining kirish nuqtasi: LauncherCore'ni `backend` shakliga moslaydi
@@ -84,3 +85,31 @@ QT_QPA_PLATFORM=offscreen qmltestrunner -input tests/qml          # UI testlar (
 ```
 
 UI testlar ekranda oyna ochmaydi (`tools/ui-sandbox`, hozircha alohida repoda).
+
+## Reliz (Linux, Windows, manba kod)
+
+Ikki dastur chiqariladi:
+
+- **1C_mod**: oyna (Qt) va uning ichida hamma buyruqlar. Qt DLL/qml bilan birga arxivda.
+- **1C_mod_cli**: faqat terminal buyruqlari (`list`, `run`, `convert`, `mcp`), bitta fayl, Qt kerak emas. Kodi `apps/onec-mod-cli`, oyna ham shu kutubxonani ishlatadi.
+
+Bitta buyruq, natija `releases/<versiya>/` da:
+
+```bash
+bash scripts/docker-build.sh       # Docker'da: 1C_mod (Linux), 1C_mod_cli (Linux + Windows .exe), manba, SHA256SUMS
+bash scripts/release.sh            # shu mashinada (Rust + Qt kerak); --windows-cli bilan mingw orqali .exe ham
+pwsh scripts/release.ps1           # Windows'da: 1C_mod .zip (Qt DLL'lari bilan) va 1C_mod_cli .exe
+bash scripts/test-release.sh       # skript testlari (Qt va cargo'siz)
+```
+
+`1C_mod` ning Windows versiyasi (oyna + Qt DLL) faqat Windows'da yig'iladi (MSVC Qt), shuning uchun konteynerda yo'q: uni GitHub Actions yoki `release.ps1` yig'adi.
+
+Versiya `apps/onec-mod/Cargo.toml` dan olinadi. Manba arxivi `git archive` bilan aynan HEAD commit'dan yig'iladi: `target/`, `.env` va commit qilinmagan o'zgarishlar kirmaydi.
+
+GitHub Release avtomatik (`.github/workflows/release.yml`):
+
+1. `apps/onec-mod/Cargo.toml` da `version` ni oshiring (masalan `0.2.0`), `cargo build` bilan `Cargo.lock` ni yangilang, commit qiling.
+2. Teg qo'ying va push qiling: `git tag v0.2.0 && git push origin main v0.2.0`.
+3. Actions testlarni o'tkazadi, Linux va Windows'da yig'adi va Releases bo'limiga qo'yadi: `1C_mod` (Linux tar.gz, Windows zip), `1C_mod_cli` (Linux, Windows .exe), manba kod (zip, tar.gz) va `SHA256SUMS`. Tegda `-` bo'lsa (`v0.2.0-rc1`) pre-release bo'ladi.
+
+Teg va Cargo.toml versiyasi farq qilsa yig'ish to'xtaydi. Linux `1C_mod` arxivida Qt yo'q: tizimda Qt 6.8+ o'rnatilgan bo'lishi kerak (`1C_mod_cli` ga Qt kerak emas).

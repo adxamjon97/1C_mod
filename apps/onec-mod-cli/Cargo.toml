@@ -1,0 +1,23 @@
+[package]
+name = "onec-mod-cli"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "1C_mod_cli: the launcher's terminal commands (list, run, convert, mcp) without Qt"
+publish = false
+
+[lib]
+name = "onec_mod_cli"
+
+[[bin]]
+name = "onec-mod-cli"
+path = "src/main.rs"
+
+[dependencies]
+onec-core = { path = "../../crates/onec-core" }
+onec-mcp = { path = "../../crates/onec-mcp" }
+onec-runner = { path = "../../crates/onec-runner" }
+tokio = { version = "1", features = ["rt-multi-thread"] }
+
+[dev-dependencies]
+tempfile = "3"
