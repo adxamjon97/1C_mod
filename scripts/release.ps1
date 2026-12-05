@@ -57,7 +57,7 @@ Remove-Item -Recurse -ErrorAction Ignore $stage, "$Out/$name.zip"
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item "$rel/onec-mod.exe" "$stage/1C_mod.exe"
 Copy-Item -Recurse ui/qml, ui/icons $stage
-Copy-Item README.md, README.ru.md, LICENSE-MIT, LICENSE-APACHE $stage
+Copy-Item README.md, LICENSE-MIT, LICENSE-APACHE $stage
 windeployqt --release --qmldir ui/qml "$stage/1C_mod.exe"
 Compress-Archive -Path $stage -DestinationPath "$Out/$name.zip"
 Remove-Item -Recurse $stage

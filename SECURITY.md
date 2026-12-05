@@ -1,5 +1,5 @@
-# Xavfsizlik
+# Безопасность
 
-Zaiflik topsangiz, ochiq issue yozmang. GitHub'dagi **Security → Report a vulnerability** orqali yopiq xabar yuboring. Imkon qadar tez javob beramiz.
+Нашли уязвимость — не пишите открытый issue. Отправьте закрытое сообщение через **Security → Report a vulnerability** на GitHub. Ответим как можно быстрее.
 
-Ayniqsa muhim joylar: `1cv8` buyrug'ini qurish (kalit in'ektsiyasi), MCP serverlarda fayl yo'llari (dump tashqarisiga chiqish), `ibases.v8i` ga yozish.
+Особенно важные места: сборка команды `1cv8` (внедрение ключей), пути к файлам в MCP-серверах (выход за пределы выгрузки), запись в `ibases.v8i`.
