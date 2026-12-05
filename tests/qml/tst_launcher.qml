@@ -146,7 +146,19 @@ TestCase {
     function list() { return named("list") }
 
     // --- acting like a user ------------------------------------------------------------
-    function click(it) { mouseClick(it); wait(150) }
+    // Scrolls the nearest Flickable so the item is inside its viewport: a click on a clipped item
+    // hits nothing. Font metrics differ between machines, so content may end below the fold.
+    function reveal(it) {
+        for (let f = it.parent; f; f = f.parent) {
+            if (f.contentY === undefined || f.contentHeight === undefined || !f.clip) continue
+            const y = it.mapToItem(f.contentItem, 0, 0).y
+            if (y < f.contentY || y + it.height > f.contentY + f.height)
+                f.contentY = Math.max(0, Math.min(y - (f.height - it.height) / 2, f.contentHeight - f.height))
+            wait(50)
+            return
+        }
+    }
+    function click(it) { reveal(it); mouseClick(it); wait(150) }
     function doubleClick(it) { mouseClick(it); mouseClick(it); wait(150) } // two taps in a row, as TapHandler counts them
     function hover(it) { mouseMove(it, it.width / 2, it.height / 2); wait(250) }
     function tool(cardName, tip) { hover(card(cardName)); return item({ tip: tip }, card(cardName)) }
